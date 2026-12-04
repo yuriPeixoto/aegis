@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -14,6 +14,9 @@ if TYPE_CHECKING:
 
 class TrainingParticipant(Base):
     __tablename__ = "training_participants"
+    # The UNIQUE constraint already indexes signing_token; this second, non-unique index
+    # is what migration 035 created, declared so the models match the database.
+    __table_args__ = (Index("ix_training_participants_signing_token", "signing_token"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     training_record_id: Mapped[int] = mapped_column(
@@ -29,7 +32,7 @@ class TrainingParticipant(Base):
     signed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     signed_ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
 
-    signing_token: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
+    signing_token: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     token_expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
     created_at: Mapped[datetime] = mapped_column(

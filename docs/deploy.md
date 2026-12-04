@@ -180,7 +180,7 @@ Desde a 1.11.0 (ADR-014), um segundo processo, `python -m app.worker`, roda ao l
 |-----|--------|-------|
 | `escalation` | a cada 30 min | Avalia as regras de escalação |
 | `auto_close` | todo dia às 02:00 | Avisa e fecha tickets em `pending_closure` sem atividade (se ligado em Configurações) |
-| `cleanup` | todo dia às 03:00 | Apaga da outbox o que foi entregue há 30 dias, as desistências e os `job_runs` com mais de 90 |
+| `cleanup` | todo dia às 03:00 | Apaga da outbox o que foi entregue há 30 dias, as desistências e os `job_runs` com mais de 90, e os `alert_events` (idempotência dos alertas) com mais de 90 dias |
 | `calendar_reminders` | todo dia às 08:00 | Lembretes de plantão e treinamento do dia seguinte |
 
 Os horários seguem `AEGIS_SCHEDULER_TIMEZONE` (padrão `America/Cuiaba`). Um job atrasado (worker parado na hora)

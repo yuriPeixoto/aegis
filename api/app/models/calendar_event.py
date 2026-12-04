@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Date, DateTime, ForeignKey, String, Text, func
+from sqlalchemy import Date, DateTime, ForeignKey, Index, String, Text, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -21,11 +21,23 @@ EVENT_TYPE_TASK = "task"
 
 class CalendarEvent(Base):
     __tablename__ = "calendar_events"
+    __table_args__ = (
+        Index("ix_calendar_events_agent_id", "agent_id"),
+        Index("ix_calendar_events_event_date", "event_date"),
+        Index("ix_calendar_events_type", "type"),
+        # One on-call agent per day.
+        Index(
+            "uq_on_call_per_date",
+            "event_date",
+            unique=True,
+            postgresql_where=text("type = 'on_call'"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     type: Mapped[str] = mapped_column(
-        String(20), nullable=False
-    )  # on_call | training | deployment | task
+        String(20), nullable=False, comment="on_call | training | deployment | task"
+    )
     title: Mapped[str | None] = mapped_column(String(200), nullable=True)
     agent_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False

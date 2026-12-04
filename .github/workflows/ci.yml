@@ -62,6 +62,18 @@ jobs:
         env:
           MYPYPATH: .
 
+      # Tests build the schema with create_all; this keeps the models and the
+      # migrations (what production really runs) from drifting apart.
+      - name: Migrations match the models (alembic check)
+        env:
+          PGPASSWORD: postgres
+          AEGIS_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/aegis_migrations
+          AEGIS_SECRET_KEY: ci-only-secret-key-at-least-32-bytes-long
+        run: |
+          createdb -h localhost -U postgres aegis_migrations
+          uv run --locked alembic upgrade head
+          uv run --locked alembic check
+
       - name: pytest
         env:
           AEGIS_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/aegis_test

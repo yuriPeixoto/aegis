@@ -22,6 +22,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.models.alert_event import AlertEvent
 from app.models.job_run import JobRun, JobRunStatus
 from app.models.outbox import OutboxEvent, OutboxStatus
 from app.services.auto_close_service import AutoCloseService
@@ -37,6 +38,8 @@ MIN_GAP_BETWEEN_RUNS = timedelta(minutes=5)
 OUTBOX_DELIVERED_RETENTION = timedelta(days=30)
 OUTBOX_DEAD_RETENTION = timedelta(days=90)
 JOB_RUN_RETENTION = timedelta(days=90)
+# How long a processed alert event_id is remembered for idempotency (docs/alert-ingest.md).
+ALERT_EVENT_RETENTION = timedelta(days=90)
 _MAX_ERROR_CHARS = 4000
 
 JobFunction = Callable[[AsyncSession], Awaitable[dict[str, Any]]]
@@ -106,7 +109,8 @@ async def _run_calendar_reminders(db: AsyncSession) -> dict[str, Any]:
 
 
 async def _run_cleanup(db: AsyncSession) -> dict[str, Any]:
-    """Old outbox events (their delivery attempts go with them) and job runs."""
+    """Old outbox events (their delivery attempts go with them), job runs and alert
+    idempotency records."""
     now = datetime.now(UTC)
     delivered = await db.execute(
         delete(OutboxEvent).where(
@@ -121,10 +125,14 @@ async def _run_cleanup(db: AsyncSession) -> dict[str, Any]:
         )
     )
     runs = await db.execute(delete(JobRun).where(JobRun.started_at < now - JOB_RUN_RETENTION))
+    alert_events = await db.execute(
+        delete(AlertEvent).where(AlertEvent.received_at < now - ALERT_EVENT_RETENTION)
+    )
     return {
         "outbox_delivered_deleted": delivered.rowcount,  # type: ignore[attr-defined]
         "outbox_dead_deleted": dead.rowcount,  # type: ignore[attr-defined]
         "job_runs_deleted": runs.rowcount,  # type: ignore[attr-defined]
+        "alert_events_deleted": alert_events.rowcount,  # type: ignore[attr-defined]
     }
 
 
