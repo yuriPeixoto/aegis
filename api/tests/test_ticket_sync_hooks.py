@@ -1,121 +1,63 @@
 from __future__ import annotations
 
-import asyncio
 import uuid
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services import ticket_sync_hooks
-
-# Real fire-and-forget dispatch does a DB round-trip (fresh session, re-fetch
-# ticket+source) before ever calling dispatch_webhook. There's no task handle
-# exposed to await directly, so tests give the scheduled asyncio task a moment
-# to actually run rather than asserting immediately after the HTTP call returns.
-_SETTLE_SECONDS = 0.3
-
-
-def unique_slug() -> str:
-    return f"sync-hooks-{uuid.uuid4().hex[:8]}"
+from app.models.outbox import OutboxEvent
+from app.models.ticket import Ticket
 
 
 def unique_external_id() -> str:
     return f"SUP-2026-{uuid.uuid4().hex[:6].upper()}"
 
 
-@pytest.fixture
-def captured_webhook_calls(monkeypatch: pytest.MonkeyPatch) -> list[dict]:
-    """Stubs the actual HTTP delivery only — exercises the real hook detection
-    logic, the real DB re-fetch, and the real status-override/payload building
-    in ticket_sync_hooks._notify_source_of_status_change."""
-    calls: list[dict] = []
-
-    async def fake_dispatch_webhook(
-        *,
-        webhook_url: str,
-        webhook_secret: str | None,
-        event_type: str,
-        payload: dict,
-        webhook_url_internal: str | None = None,
-    ) -> None:
-        calls.append({"event_type": event_type, "payload": payload})
-
-    monkeypatch.setattr(ticket_sync_hooks, "dispatch_webhook", fake_dispatch_webhook)
-    return calls
-
-
-@pytest.fixture
-async def source_with_webhook(admin_client: AsyncClient) -> dict:
-    resp = await admin_client.post(
-        "/v1/sources", json={"name": "Sync Hooks Test Source", "slug": unique_slug()}
+async def queued_events(db: AsyncSession, ticket_id: int) -> list[OutboxEvent]:
+    result = await db.execute(
+        select(OutboxEvent).where(OutboxEvent.ticket_id == ticket_id).order_by(OutboxEvent.id)
     )
-    assert resp.status_code == 201
-    source = resp.json()
-
-    # SourceCreate accepts webhook_url, but SourceService.create() silently
-    # ignores it — only SourceService.update() (this PATCH) actually persists
-    # it. Found while writing this fixture; not this ticket's scope to fix.
-    patch_resp = await admin_client.patch(
-        f"/v1/sources/{source['id']}",
-        json={"webhook_url": "http://gf.test/api/aegis/webhook"},
-    )
-    assert patch_resp.status_code == 200
-
-    return source
-
-
-@pytest.fixture
-async def ingested_ticket(client: AsyncClient, source_with_webhook: dict) -> dict:
-    external_id = unique_external_id()
-    resp = await client.post(
-        "/v1/ingest/tickets",
-        headers={"X-Aegis-Key": source_with_webhook["api_key"]},
-        json={
-            "external_id": external_id,
-            "type": "bug",
-            "priority": "high",
-            "status": "open",
-            "subject": "Sync hooks regression fixture",
-            "description": "n/a",
-        },
-    )
-    assert resp.status_code == 200
-    return {"ticket_id": resp.json()["ticket_id"], "external_id": external_id}
+    return list(result.scalars().all())
 
 
 @pytest.mark.asyncio
-async def test_update_ticket_status_relays_exactly_once(
+async def test_update_ticket_status_queues_exactly_once(
     admin_client: AsyncClient,
+    db_session: AsyncSession,
     ingested_ticket: dict,
-    captured_webhook_calls: list[dict],
 ) -> None:
     """Regressão: TicketController::updateStatus() só disparava o webhook granular
     quando a troca vinha da rota manual — todo o resto (addResponse, reopenTicket,
     assignTicket, qualityReview) contava só com o upsert completo. Aqui a garantia
-    é uma só, disparada pelo hook — não deve haver disparo duplicado."""
+    é uma só, pelo hook — não deve haver evento duplicado."""
     resp = await admin_client.patch(
         f"/v1/tickets/{ingested_ticket['ticket_id']}/status",
         json={"status": "in_progress", "comment": "Assumindo o chamado"},
     )
     assert resp.status_code == 200
 
-    await asyncio.sleep(_SETTLE_SECONDS)
-
-    assert len(captured_webhook_calls) == 1
-    call = captured_webhook_calls[0]
-    assert call["event_type"] == "status_changed"
-    assert call["payload"]["external_id"] == ingested_ticket["external_id"]
-    assert call["payload"]["status"] == "in_progress"
-    assert call["payload"]["changed_by"] == "Test Admin"
+    events = await queued_events(db_session, ingested_ticket["ticket_id"])
+    assert len(events) == 1
+    event = events[0]
+    assert event.event_type == "status_changed"
+    assert event.status == "pending"
+    assert event.source_id == ingested_ticket["source_id"]
+    assert event.payload == {
+        "external_id": ingested_ticket["external_id"],
+        "status": "in_progress",
+        "changed_by": "Test Admin",
+    }
 
 
 @pytest.mark.asyncio
-async def test_merge_ticket_relays_as_closed_to_source(
+async def test_merge_ticket_queues_closed_for_source(
     admin_client: AsyncClient,
     client: AsyncClient,
+    db_session: AsyncSession,
     source_with_webhook: dict,
     ingested_ticket: dict,
-    captured_webhook_calls: list[dict],
 ) -> None:
     """Aegis #1437: merge_ticket() mudava ticket.status pra "merged" sem nunca
     notificar o sistema de origem — o ticket ficava travado pra sempre no último
@@ -143,21 +85,17 @@ async def test_merge_ticket_relays_as_closed_to_source(
     )
     assert resp.status_code == 200
 
-    await asyncio.sleep(_SETTLE_SECONDS)
-
-    assert len(captured_webhook_calls) == 1
-    call = captured_webhook_calls[0]
-    assert call["event_type"] == "status_changed"
-    assert call["payload"]["external_id"] == ingested_ticket["external_id"]
-    assert call["payload"]["status"] == "closed"
-    assert call["payload"]["changed_by"] == "Test Admin"
+    events = await queued_events(db_session, ingested_ticket["ticket_id"])
+    assert [e.event_type for e in events] == ["status_changed"]
+    assert events[0].payload["status"] == "closed"
+    assert events[0].payload["changed_by"] == "Test Admin"
 
 
 @pytest.mark.asyncio
-async def test_bulk_update_relays_status_changed_not_status_updated(
+async def test_bulk_update_queues_status_changed_not_status_updated(
     admin_client: AsyncClient,
+    db_session: AsyncSession,
     ingested_ticket: dict,
-    captured_webhook_calls: list[dict],
 ) -> None:
     """Regressão: a rota de bulk-update disparava event_type="status_updated" —
     a AegisWebhookController do GF só reconhece "status_changed" (nome diferente
@@ -169,32 +107,28 @@ async def test_bulk_update_relays_status_changed_not_status_updated(
     )
     assert resp.status_code == 200
 
-    await asyncio.sleep(_SETTLE_SECONDS)
-
-    assert len(captured_webhook_calls) == 1
-    call = captured_webhook_calls[0]
-    assert call["event_type"] == "status_changed"
-    assert call["payload"]["status"] == "cancelled"
+    events = await queued_events(db_session, ingested_ticket["ticket_id"])
+    assert [e.event_type for e in events] == ["status_changed"]
+    assert events[0].payload["status"] == "cancelled"
 
 
 @pytest.mark.asyncio
-async def test_no_relay_when_source_has_no_webhook_url(
+async def test_nothing_queued_when_source_has_no_webhook_url(
     admin_client: AsyncClient,
     client: AsyncClient,
-    captured_webhook_calls: list[dict],
+    db_session: AsyncSession,
 ) -> None:
     source_resp = await admin_client.post(
-        "/v1/sources", json={"name": "No Webhook Source", "slug": unique_slug()}
+        "/v1/sources", json={"name": "No Webhook Source", "slug": f"nowh-{uuid.uuid4().hex[:8]}"}
     )
     assert source_resp.status_code == 201
     source = source_resp.json()
 
-    external_id = unique_external_id()
     ingest_resp = await client.post(
         "/v1/ingest/tickets",
         headers={"X-Aegis-Key": source["api_key"]},
         json={
-            "external_id": external_id,
+            "external_id": unique_external_id(),
             "type": "bug",
             "priority": "high",
             "status": "open",
@@ -210,6 +144,43 @@ async def test_no_relay_when_source_has_no_webhook_url(
     )
     assert resp.status_code == 200
 
-    await asyncio.sleep(_SETTLE_SECONDS)
+    assert await queued_events(db_session, ticket_id) == []
 
-    assert captured_webhook_calls == []
+
+@pytest.mark.asyncio
+async def test_rolled_back_status_change_queues_nothing(
+    db_session: AsyncSession,
+    ingested_ticket: dict,
+) -> None:
+    """The outbox row is written in the flush of the change itself: a rollback
+    takes both away — no webhook about a change that never happened."""
+    ticket = await db_session.get(Ticket, ingested_ticket["ticket_id"])
+    assert ticket is not None
+    ticket.status = "in_progress"
+    await db_session.flush()
+
+    assert len(await queued_events(db_session, ticket.id)) == 1
+
+    await db_session.rollback()
+
+    assert await queued_events(db_session, ingested_ticket["ticket_id"]) == []
+
+
+@pytest.mark.asyncio
+async def test_status_changes_in_one_transaction_are_queued_in_order(
+    db_session: AsyncSession,
+    ingested_ticket: dict,
+) -> None:
+    ticket = await db_session.get(Ticket, ingested_ticket["ticket_id"])
+    assert ticket is not None
+    ticket.status = "in_progress"
+    await db_session.flush()
+    ticket._status_change_actor = "Robot"
+    ticket.status = "resolved"
+    await db_session.commit()
+
+    events = await queued_events(db_session, ticket.id)
+    assert [(e.payload["status"], e.payload["changed_by"]) for e in events] == [
+        ("in_progress", "Aegis"),
+        ("resolved", "Robot"),
+    ]

@@ -1,12 +1,9 @@
 from __future__ import annotations
 
-import base64
 import json
 from datetime import datetime
-from pathlib import Path
-from typing import Any
 
-from fastapi import APIRouter, BackgroundTasks, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Form, HTTPException, UploadFile, status
 from fastapi import File as FastAPIFile
 from pydantic import BaseModel
 
@@ -16,8 +13,8 @@ from app.models.ticket_message import TicketMessage
 from app.services.attachment_service import AttachmentService
 from app.services.message_service import MessageService
 from app.services.notification_service import NotificationService
+from app.services.outbox_service import enqueue_webhook
 from app.services.ticket_service import TicketService
-from app.services.webhook_service import dispatch_webhook
 
 router = APIRouter(prefix="/v1/tickets", tags=["messages"])
 
@@ -89,7 +86,6 @@ async def send_message(
     ticket_id: int,
     db: DbSession,
     current_user: CurrentUser,
-    background_tasks: BackgroundTasks,
     body: str = Form(...),
     is_internal: bool = Form(False),
     mentioned_user_ids: str = Form("[]"),
@@ -114,7 +110,7 @@ async def send_message(
     )
 
     # Handle optional attachment
-    webhook_attachments: list[dict[str, Any]] = []
+    attachment_ids: list[int] = []
     if file and file.filename:
         try:
             att_service = AttachmentService(db)
@@ -125,19 +121,7 @@ async def send_message(
             # Link to message
             attachment.message_id = message.id
             await db.commit()
-            await db.refresh(attachment)
-
-            # Read bytes for webhook payload
-            file_path = att_service.resolve_path(attachment)
-            content = Path(file_path).read_bytes()
-            webhook_attachments = [
-                {
-                    "filename": attachment.original_filename,
-                    "content_type": attachment.content_type,
-                    "size_bytes": attachment.size_bytes,
-                    "data": base64.b64encode(content).decode(),
-                }
-            ]
+            attachment_ids = [attachment.id]
         except ValueError as e:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
@@ -152,22 +136,20 @@ async def send_message(
             mentioned_user_ids=parsed_mentions,
         )
 
-    # Internal notes are never pushed to source systems
-    if not is_internal and ticket.source and ticket.source.webhook_url:
-        webhook_payload: dict[str, Any] = {
+    # Internal notes are never pushed to source systems. Attachment bytes are read
+    # by the worker at delivery time, so the outbox row stays small.
+    if not is_internal and enqueue_webhook(
+        db,
+        ticket,
+        "agent_reply",
+        {
             "external_id": ticket.external_id,
             "body": body,
             "agent_name": current_user.name,
-            "attachments": webhook_attachments,
-        }
-        background_tasks.add_task(
-            dispatch_webhook,
-            webhook_url=ticket.source.webhook_url,
-            webhook_secret=ticket.source.webhook_secret,
-            event_type="agent_reply",
-            payload=webhook_payload,
-            webhook_url_internal=ticket.source.webhook_url_internal,
-        )
+            "attachment_ids": attachment_ids,
+        },
+    ):
+        await db.commit()
 
     # Reload message with attachment relationship populated
     message = await MessageService(db).get_with_attachments(message.id)

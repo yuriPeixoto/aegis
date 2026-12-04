@@ -6,7 +6,7 @@ from contextlib import suppress
 from datetime import datetime
 from typing import Any
 
-from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile, status
 
 from app.core.auth import AdminUser, CurrentUser
 from app.core.dependencies import DbSession
@@ -28,8 +28,8 @@ from app.schemas.ticket import (
     UpdateTypeRequest,
 )
 from app.services.attachment_service import AttachmentService
+from app.services.outbox_service import enqueue_webhook
 from app.services.ticket_service import TicketService
-from app.services.webhook_service import dispatch_webhook
 
 router = APIRouter(prefix="/v1/tickets", tags=["tickets"])
 
@@ -219,7 +219,6 @@ async def update_ticket_status(
     body: UpdateStatusRequest,
     db: DbSession,
     current_user: CurrentUser,
-    background_tasks: BackgroundTasks,
 ) -> TicketDetailResponse:
     ticket, error = await TicketService(db).update_ticket_status(
         ticket_id,
@@ -236,8 +235,8 @@ async def update_ticket_status(
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=error)
     assert ticket is not None
 
-    # Relaying the status change to ticket.source's webhook is handled by
-    # ticket_sync_hooks (SQLAlchemy after_commit) now — see Aegis #1436/#1437.
+    # The status change itself is queued for ticket.source's webhook by
+    # ticket_sync_hooks, in the same transaction — see Aegis #1436/#1437, ADR-014.
 
     # CSAT request: send when ticket is resolved/closed and source has CSAT enabled
     _CSAT_TRIGGER_STATUSES = {"resolved", "closed"}
@@ -252,19 +251,13 @@ async def update_ticket_status(
         from datetime import UTC
 
         ticket.csat_requested_at = datetime.now(UTC)
-        await db.commit()
-
-        background_tasks.add_task(
-            dispatch_webhook,
-            webhook_url=ticket.source.webhook_url,
-            webhook_secret=ticket.source.webhook_secret,
-            event_type="csat_request",
-            payload={
-                "external_id": ticket.external_id,
-                "ticket_id": ticket.id,
-            },
-            webhook_url_internal=ticket.source.webhook_url_internal,
+        enqueue_webhook(
+            db,
+            ticket,
+            "csat_request",
+            {"external_id": ticket.external_id, "ticket_id": ticket.id},
         )
+        await db.commit()
 
     return _detail(ticket)
 
@@ -275,7 +268,6 @@ async def assign_ticket(
     body: AssignTicketRequest,
     db: DbSession,
     current_user: CurrentUser,
-    background_tasks: BackgroundTasks,
 ) -> TicketDetailResponse:
     ticket = await TicketService(db).assign_ticket(
         ticket_id,
@@ -286,19 +278,14 @@ async def assign_ticket(
     if ticket is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ticket not found")
 
-    if ticket.source and ticket.source.webhook_url:
-        agent_name = ticket.assignee.name if ticket.assignee else current_user.name
-        background_tasks.add_task(
-            dispatch_webhook,
-            webhook_url=ticket.source.webhook_url,
-            webhook_secret=ticket.source.webhook_secret,
-            event_type="assigned",
-            payload={
-                "external_id": ticket.external_id,
-                "assigned_to_name": agent_name,
-            },
-            webhook_url_internal=ticket.source.webhook_url_internal,
-        )
+    agent_name = ticket.assignee.name if ticket.assignee else current_user.name
+    if enqueue_webhook(
+        db,
+        ticket,
+        "assigned",
+        {"external_id": ticket.external_id, "assigned_to_name": agent_name},
+    ):
+        await db.commit()
 
     return _detail(ticket)
 
@@ -309,7 +296,6 @@ async def override_sla(
     body: OverrideSlaRequest,
     db: DbSession,
     admin: AdminUser,
-    background_tasks: BackgroundTasks,
 ) -> TicketDetailResponse:
     """Override the SLA deadline for a ticket. Restricted to admin."""
     svc = TicketService(db)
@@ -354,22 +340,18 @@ async def override_sla(
 
     for event in events:
         db.add(event)
+    enqueue_webhook(
+        db,
+        ticket,
+        "deadline_updated",
+        {
+            "external_id": ticket.external_id,
+            "sla_due_at": body.due_at.isoformat(),
+            "changed_by": admin.name,
+            **({"reason": body.reason} if body.reason else {}),
+        },
+    )
     await db.commit()
-
-    if ticket.source and ticket.source.webhook_url:
-        background_tasks.add_task(
-            dispatch_webhook,
-            webhook_url=ticket.source.webhook_url,
-            webhook_secret=ticket.source.webhook_secret,
-            event_type="deadline_updated",
-            payload={
-                "external_id": ticket.external_id,
-                "sla_due_at": body.due_at.isoformat(),
-                "changed_by": admin.name,
-                **({"reason": body.reason} if body.reason else {}),
-            },
-            webhook_url_internal=ticket.source.webhook_url_internal,
-        )
 
     ticket = await svc.get_ticket(ticket_id)
     return _detail(ticket)
@@ -401,7 +383,6 @@ async def update_ticket_priority(
     body: UpdatePriorityRequest,
     db: DbSession,
     current_user: CurrentUser,
-    background_tasks: BackgroundTasks,
 ) -> TicketDetailResponse:
     """Override the priority of a ticket."""
     if body.priority not in _VALID_PRIORITIES:
@@ -485,7 +466,6 @@ async def bulk_update_tickets(
     body: BulkUpdateTicketsRequest,
     db: DbSession,
     current_user: CurrentUser,
-    background_tasks: BackgroundTasks,
 ) -> list[TicketResponse]:
     """Update multiple tickets at once."""
     if body.priority and body.priority not in _VALID_PRIORITIES:
@@ -504,38 +484,33 @@ async def bulk_update_tickets(
         comment=body.comment,
     )
 
-    # Status changes are relayed by ticket_sync_hooks (SQLAlchemy after_commit) now —
-    # see Aegis #1436/#1437. It also fixes this route previously sending event_type
-    # "status_updated" instead of "status_changed", which the GF-side webhook
-    # receiver never recognized (AegisWebhookController only matches "status_changed").
+    # Status changes are queued by ticket_sync_hooks — see Aegis #1436/#1437. It also
+    # fixes this route previously sending event_type "status_updated" instead of
+    # "status_changed", which the GF-side webhook receiver never recognized
+    # (AegisWebhookController only matches "status_changed").
+    queued = False
     for ticket in updated_tickets:
-        if ticket.source and ticket.source.webhook_url:
-            if body.priority:
-                background_tasks.add_task(
-                    dispatch_webhook,
-                    webhook_url=ticket.source.webhook_url,
-                    webhook_secret=ticket.source.webhook_secret,
-                    event_type="priority_updated",
-                    payload={
-                        "external_id": ticket.external_id,
-                        "priority": body.priority,
-                        "changed_by": current_user.name,
-                    },
-                    webhook_url_internal=ticket.source.webhook_url_internal,
-                )
-            if body.assigned_to_user_id is not None:
-                agent_name = ticket.assignee.name if ticket.assignee else "Unassigned"
-                background_tasks.add_task(
-                    dispatch_webhook,
-                    webhook_url=ticket.source.webhook_url,
-                    webhook_secret=ticket.source.webhook_secret,
-                    event_type="assigned",
-                    payload={
-                        "external_id": ticket.external_id,
-                        "assigned_to_name": agent_name,
-                    },
-                    webhook_url_internal=ticket.source.webhook_url_internal,
-                )
+        if body.priority:
+            queued |= enqueue_webhook(
+                db,
+                ticket,
+                "priority_updated",
+                {
+                    "external_id": ticket.external_id,
+                    "priority": body.priority,
+                    "changed_by": current_user.name,
+                },
+            )
+        if body.assigned_to_user_id is not None:
+            agent_name = ticket.assignee.name if ticket.assignee else "Unassigned"
+            queued |= enqueue_webhook(
+                db,
+                ticket,
+                "assigned",
+                {"external_id": ticket.external_id, "assigned_to_name": agent_name},
+            )
+    if queued:
+        await db.commit()
 
     return [
         TicketResponse(

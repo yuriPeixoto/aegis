@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, status
+from fastapi import APIRouter, HTTPException, status
 
 from app.core.auth import CurrentUser
 from app.core.dependencies import DbSession
@@ -12,8 +12,8 @@ from app.schemas.checklist import (
     UpdateChecklistItemRequest,
 )
 from app.services.checklist_service import ChecklistService
+from app.services.outbox_service import enqueue_webhook
 from app.services.ticket_service import TicketService
-from app.services.webhook_service import dispatch_webhook
 
 router = APIRouter(prefix="/v1/tickets", tags=["checklist"])
 
@@ -25,26 +25,26 @@ async def _get_ticket_or_404(db: DbSession, ticket_id: int) -> Ticket:
     return ticket
 
 
-def _notify_checklist_updated(background_tasks: BackgroundTasks, ticket: Ticket) -> None:
+async def _queue_checklist_updated(db: DbSession, ticket: Ticket) -> None:
     """Sends the client system (GF) the full checklist snapshot — mirrors GitHub/ClickUp,
-    where the reporter always sees current items + progress, never individual diffs."""
-    if not (ticket.source and ticket.source.webhook_url):
-        return
+    where the reporter always sees current items + progress, never individual diffs.
 
-    items = sorted(ticket.checklist_items, key=lambda i: i.position)
-    background_tasks.add_task(
-        dispatch_webhook,
-        webhook_url=ticket.source.webhook_url,
-        webhook_secret=ticket.source.webhook_secret,
-        event_type="checklist_updated",
-        payload={
+    Items are read from the database: ticket.checklist_items may still hold the
+    list from before the change (identity map), which used to send a snapshot
+    one change behind."""
+    items = await ChecklistService(db).list_for_ticket(ticket.id)
+    if enqueue_webhook(
+        db,
+        ticket,
+        "checklist_updated",
+        {
             "external_id": ticket.external_id,
             "items": [{"text": i.text, "is_done": i.is_done} for i in items],
             "done": sum(1 for i in items if i.is_done),
             "total": len(items),
         },
-        webhook_url_internal=ticket.source.webhook_url_internal,
-    )
+    ):
+        await db.commit()
 
 
 @router.post(
@@ -57,7 +57,6 @@ async def create_checklist_item(
     body: CreateChecklistItemRequest,
     db: DbSession,
     current_user: CurrentUser,
-    background_tasks: BackgroundTasks,
 ) -> ChecklistItemResponse:
     ticket = await _get_ticket_or_404(db, ticket_id)
 
@@ -72,7 +71,7 @@ async def create_checklist_item(
     await db.commit()
 
     ticket = await _get_ticket_or_404(db, ticket_id)
-    _notify_checklist_updated(background_tasks, ticket)
+    await _queue_checklist_updated(db, ticket)
 
     return ChecklistItemResponse.model_validate(item)
 
@@ -84,7 +83,6 @@ async def update_checklist_item(
     body: UpdateChecklistItemRequest,
     db: DbSession,
     current_user: CurrentUser,
-    background_tasks: BackgroundTasks,
 ) -> ChecklistItemResponse:
     ticket = await _get_ticket_or_404(db, ticket_id)
 
@@ -114,7 +112,7 @@ async def update_checklist_item(
 
     if body.is_done is not None or body.text is not None:
         ticket = await _get_ticket_or_404(db, ticket_id)
-        _notify_checklist_updated(background_tasks, ticket)
+        await _queue_checklist_updated(db, ticket)
 
     return ChecklistItemResponse.model_validate(item)
 
@@ -125,7 +123,6 @@ async def delete_checklist_item(
     item_id: int,
     db: DbSession,
     _current_user: CurrentUser,
-    background_tasks: BackgroundTasks,
 ) -> None:
     ticket = await _get_ticket_or_404(db, ticket_id)
 
@@ -134,4 +131,4 @@ async def delete_checklist_item(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Item not found")
 
     ticket = await _get_ticket_or_404(db, ticket_id)
-    _notify_checklist_updated(background_tasks, ticket)
+    await _queue_checklist_updated(db, ticket)

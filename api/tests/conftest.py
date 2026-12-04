@@ -13,7 +13,6 @@ from sqlalchemy.pool import NullPool
 import app.models  # noqa: F401 — registers all models on Base.metadata
 from app.core.database import Base, get_db
 from app.main import app
-from app.services import ticket_sync_hooks
 from app.services.user_service import UserService
 
 
@@ -81,17 +80,6 @@ async def _override_get_db() -> AsyncSession:  # type: ignore[override]
 
 
 app.dependency_overrides[get_db] = _override_get_db
-
-
-# ticket_sync_hooks opens its own session directly (it fires from a background
-# asyncio task, outside any request, so it can't go through the get_db
-# dependency override above) — left pointed at app.core.database.AsyncSessionLocal
-# (settings.database_url, i.e. the dev "aegis" DB), any test that changes a
-# ticket's status would make it reach into the wrong database in the
-# background. Every test gets this rewired to the test DB automatically.
-@pytest.fixture(autouse=True)
-def _ticket_sync_hooks_use_test_db(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(ticket_sync_hooks, "AsyncSessionLocal", _TestSession)
 
 
 # ─── Fixtures ─────────────────────────────────────────────────────────────────
@@ -176,3 +164,52 @@ async def agent_client(agent_token_headers: dict) -> AsyncClient:
         headers=agent_token_headers,
     ) as ac:
         yield ac
+
+
+@pytest.fixture
+def session_factory() -> async_sessionmaker[AsyncSession]:
+    """Session factory on the test database, for code that opens its own sessions
+    (the aegis-worker)."""
+    return _TestSession
+
+
+@pytest.fixture
+async def source_with_webhook(admin_client: AsyncClient) -> dict:
+    resp = await admin_client.post(
+        "/v1/sources", json={"name": "Webhook Test Source", "slug": f"wh-{uuid.uuid4().hex[:8]}"}
+    )
+    assert resp.status_code == 201
+    source = resp.json()
+
+    # SourceCreate accepts webhook_url, but SourceService.create() ignores it —
+    # only SourceService.update() (this PATCH) persists it.
+    patch_resp = await admin_client.patch(
+        f"/v1/sources/{source['id']}",
+        json={"webhook_url": "http://gf.test/api/aegis/webhook"},
+    )
+    assert patch_resp.status_code == 200
+
+    return source
+
+
+@pytest.fixture
+async def ingested_ticket(client: AsyncClient, source_with_webhook: dict) -> dict:
+    external_id = f"SUP-2026-{uuid.uuid4().hex[:6].upper()}"
+    resp = await client.post(
+        "/v1/ingest/tickets",
+        headers={"X-Aegis-Key": source_with_webhook["api_key"]},
+        json={
+            "external_id": external_id,
+            "type": "bug",
+            "priority": "high",
+            "status": "open",
+            "subject": "Webhook fixture ticket",
+            "description": "n/a",
+        },
+    )
+    assert resp.status_code == 200
+    return {
+        "ticket_id": resp.json()["ticket_id"],
+        "external_id": external_id,
+        "source_id": source_with_webhook["id"],
+    }

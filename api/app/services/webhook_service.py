@@ -3,53 +3,98 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
-import logging
+import time
+from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlparse
 
 import httpx
 
-logger = logging.getLogger(__name__)
+WEBHOOK_TIMEOUT_SECONDS = 10.0
+_RESPONSE_EXCERPT_CHARS = 200
 
 
-async def dispatch_webhook(
-    webhook_url: str,
-    webhook_secret: str | None,
+@dataclass(frozen=True)
+class WebhookDestination:
+    """Where a source system receives webhooks, as configured on the source."""
+
+    url: str
+    secret: str | None = None
+    url_internal: str | None = None
+
+
+@dataclass(frozen=True)
+class WebhookRequest:
+    url: str
+    body: str
+    headers: dict[str, str]
+
+
+@dataclass(frozen=True)
+class DeliveryResult:
+    status_code: int | None
+    error: str | None
+    duration_ms: int
+
+    @property
+    def ok(self) -> bool:
+        return self.error is None and self.status_code is not None and self.status_code < 400
+
+
+def build_webhook_request(
+    destination: WebhookDestination,
     event_type: str,
     payload: dict[str, Any],
-    webhook_url_internal: str | None = None,
-) -> None:
-    """Fire-and-forget: send a signed webhook to a source system.
+    delivery_id: int | None = None,
+) -> WebhookRequest:
+    """Body, headers and address of a signed webhook to a source system.
 
-    Called as a BackgroundTask — failures are logged but do not affect
-    the API response that triggered the action.
+    When ``url_internal`` is set, the request goes to that address (e.g.
+    ``http://127.0.0.1/...``) with the ``Host`` header taken from ``url``. This
+    bypasses hairpin-NAT issues when Aegis and the source system run on the
+    same server.
 
-    When ``webhook_url_internal`` is set, the request is delivered to that
-    address (e.g. ``http://127.0.0.1/...``) with the ``Host`` header set to
-    the hostname from ``webhook_url``. This bypasses hairpin-NAT issues when
-    both Aegis and the source system run on the same server.
+    ``X-Aegis-Delivery`` carries the outbox event id: delivery is at least once,
+    so a receiver can use it to drop a repeated delivery.
     """
     body = json.dumps({"event": event_type, **payload}, default=str)
-    delivery_url = webhook_url_internal or webhook_url
+    headers: dict[str, str] = {"Content-Type": "application/json", "X-Aegis-Event": event_type}
+    if delivery_id is not None:
+        headers["X-Aegis-Delivery"] = str(delivery_id)
+    if destination.url_internal:
+        headers["Host"] = urlparse(destination.url).netloc
+    if destination.secret:
+        signature = hmac.new(destination.secret.encode(), body.encode(), hashlib.sha256)
+        headers["X-Aegis-Signature"] = f"sha256={signature.hexdigest()}"
+    return WebhookRequest(
+        url=destination.url_internal or destination.url, body=body, headers=headers
+    )
 
-    headers: dict[str, str] = {"Content-Type": "application/json"}
-    if webhook_url_internal:
-        headers["Host"] = urlparse(webhook_url).netloc
-    if webhook_secret:
-        sig = hmac.new(webhook_secret.encode(), body.encode(), hashlib.sha256).hexdigest()
-        headers["X-Aegis-Signature"] = f"sha256={sig}"
 
+async def send_webhook(client: httpx.AsyncClient, request: WebhookRequest) -> DeliveryResult:
+    """POST one webhook and report what happened. Never raises for delivery errors."""
+    started = time.monotonic()
     try:
-        async with httpx.AsyncClient(timeout=10) as client:
-            response = await client.post(delivery_url, content=body, headers=headers)
-            if response.is_error:
-                logger.warning(
-                    "webhook: non-2xx from %s — %s %s",
-                    webhook_url,
-                    response.status_code,
-                    response.text[:200],
-                )
-            else:
-                logger.info("webhook: delivered %s to %s", event_type, webhook_url)
-    except Exception as exc:
-        logger.error("webhook: failed to deliver %s to %s — %s", event_type, webhook_url, exc)
+        response = await client.post(
+            request.url,
+            content=request.body,
+            headers=request.headers,
+            timeout=WEBHOOK_TIMEOUT_SECONDS,
+        )
+    except httpx.HTTPError as exc:
+        return DeliveryResult(
+            status_code=None,
+            error=f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__,
+            duration_ms=_elapsed_ms(started),
+        )
+
+    error = None
+    if response.is_error:
+        error = f"HTTP {response.status_code}: {response.text[:_RESPONSE_EXCERPT_CHARS]}"
+    return DeliveryResult(
+        status_code=response.status_code, error=error, duration_ms=_elapsed_ms(started)
+    )
+
+
+def _elapsed_ms(started: float) -> int:
+    return int((time.monotonic() - started) * 1000)

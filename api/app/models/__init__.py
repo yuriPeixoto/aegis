@@ -9,6 +9,7 @@ from app.models.global_setting import GlobalSetting
 from app.models.holiday import SlaHoliday
 from app.models.modulo import Modulo
 from app.models.notification import Notification
+from app.models.outbox import OutboxDelivery, OutboxEvent
 from app.models.saved_view import SavedView
 from app.models.sla_policy import SlaPolicy
 from app.models.source import Source
@@ -34,6 +35,8 @@ __all__ = [
     "GlobalSetting",
     "Modulo",
     "Notification",
+    "OutboxDelivery",
+    "OutboxEvent",
     "SlaHoliday",
     "SlaPolicy",
     "Source",
