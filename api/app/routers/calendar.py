@@ -13,8 +13,9 @@ from app.schemas.calendar_event import (
     CalendarEventResponse,
     CalendarEventUpdate,
 )
-from app.services.calendar_reminder_service import CalendarReminderService
 from app.services.calendar_service import CalendarService
+from app.services.job_runner import JOBS
+from app.services.manual_job_run import run_job_or_raise
 
 router = APIRouter(prefix="/v1/calendar", tags=["calendar"])
 
@@ -143,9 +144,8 @@ class ReminderRunResult(BaseModel):
 
 @router.post("/reminders/run", response_model=ReminderRunResult)
 async def run_reminders(db: DbSession, _: AdminUser) -> ReminderRunResult:
-    """Cria lembretes para eventos do dia seguinte. Chamado pelo cron do OS ou manualmente."""
-    result = await CalendarReminderService(db).run()
-    return ReminderRunResult(**result)
+    """Cria lembretes para eventos do dia seguinte agora. O aegis-worker roda todo dia às 08:00."""
+    return ReminderRunResult(**await run_job_or_raise(db, JOBS["calendar_reminders"]))
 
 
 @router.delete("/events/{event_id}", status_code=status.HTTP_204_NO_CONTENT)

@@ -14,6 +14,8 @@ from app.schemas.escalation import (
     EscalationRunResult,
 )
 from app.services.escalation_service import EscalationService
+from app.services.job_runner import JOBS
+from app.services.manual_job_run import run_job_or_raise
 
 router = APIRouter(prefix="/v1/escalation", tags=["escalation"])
 
@@ -79,6 +81,5 @@ async def delete_rule(rule_id: int, db: DbSession, _: AdminUser) -> None:
 
 @router.post("/run", response_model=EscalationRunResult)
 async def run_escalation(db: DbSession, _: AdminUser) -> EscalationRunResult:
-    """Trigger escalation rule evaluation. Called by OS cron or manually by admin."""
-    result = await EscalationService(db).run()
-    return EscalationRunResult(**result)
+    """Run the escalation rules now. The aegis-worker also runs them every 30 minutes."""
+    return EscalationRunResult(**await run_job_or_raise(db, JOBS["escalation"]))

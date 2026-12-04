@@ -1,144 +1,190 @@
+"""Automatic closure of tickets left waiting on the client (status pending_closure).
+
+A ticket is inactive since the later of: entering pending_closure
+(Ticket.status_changed_at) and its last public message, not counting the
+messages this service sends itself. After ``warning_days`` of inactivity the
+client gets the warning message; ``wait_days - warning_days`` after the warning,
+still without activity, the ticket is resolved with the closing message. A
+ticket is never closed without a warning first, so turning the feature on sends
+warnings, not a wave of closures.
+
+Internal tickets (opened inside Aegis, external_id ``AEGIS-…``) are left out:
+the source system has no such ticket, so no client would read the messages,
+and closing the team's own work is the team's call.
+
+Both messages go to the source system as agent replies, through the outbox.
+The service never commits: the aegis-worker job commits (or rolls back, in a dry
+run) the whole run.
+"""
+
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.models.global_setting import GlobalSetting
 from app.models.ticket import Ticket
 from app.models.ticket_event import TicketEvent
 from app.models.ticket_message import TicketMessage
+from app.services.outbox_service import enqueue_webhook
+from app.services.sla_service import SlaService
+from app.services.ticket_service import INTERNAL_EXTERNAL_ID_PREFIX
 
 logger = logging.getLogger(__name__)
 
+AUTO_CLOSE_AUTHOR = "Aegis System"
+WARNING_EVENT = "auto_warning_sent"
+CLOSED_EVENT = "auto_closed"
+PENDING_CLOSURE = "pending_closure"
+CLOSED_STATUS = "resolved"
+_STATUS_ACTOR = "Aegis (fechamento automático por inatividade)"
+
+_DEFAULT_WAIT_DAYS = 5
+_DEFAULT_WARNING_DAYS = 3
+
+
+@dataclass(frozen=True)
+class AutoCloseSettings:
+    enabled: bool
+    wait_days: int
+    warning_days: int
+    close_message: str
+    warning_message: str
+
+    @property
+    def close_after_warning(self) -> timedelta:
+        return timedelta(days=max(self.wait_days - self.warning_days, 0))
+
 
 class AutoCloseService:
-    """Service to handle automatic ticket closure due to inactivity."""
-
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def get_settings(self) -> dict[str, str]:
-        """Fetch all auto-close related settings from the database."""
-        stmt = select(GlobalSetting).where(GlobalSetting.key.like("auto_close_%"))
+    async def get_settings(self) -> AutoCloseSettings:
+        stmt = select(GlobalSetting).where(GlobalSetting.key.like("auto\\_close\\_%"))
         result = await self.db.execute(stmt)
-        return {row.key: row.value or "" for row in result.scalars()}
+        values = {row.key: row.value or "" for row in result.scalars()}
+        return AutoCloseSettings(
+            enabled=values.get("auto_close_enabled") == "true",
+            wait_days=int(values.get("auto_close_wait_days") or _DEFAULT_WAIT_DAYS),
+            warning_days=int(values.get("auto_close_warning_days") or _DEFAULT_WARNING_DAYS),
+            close_message=values.get("auto_close_message", ""),
+            warning_message=values.get("auto_close_warning_message", ""),
+        )
 
-    async def process_auto_close(self) -> dict[str, int]:
-        """Identifies and processes tickets that should be warned or closed."""
+    async def process_auto_close(self, now: datetime | None = None) -> dict[str, Any]:
+        """Warns and closes what is due. Returns the counts and the ticket ids."""
         settings = await self.get_settings()
+        if not settings.enabled:
+            logger.info("auto-close: disabled")
+            return {"enabled": False, "warned": [], "closed": []}
 
-        if settings.get("auto_close_enabled") != "true":
-            logger.info("Auto-close is disabled.")
-            return {"closed": 0, "warned": 0}
-
-        wait_days = int(settings.get("auto_close_wait_days", 5))
-        warning_days = int(settings.get("auto_close_warning_days", 3))
-        close_msg = settings.get("auto_close_message", "")
-        warning_msg = settings.get("auto_close_warning_message", "")
-
-        now = datetime.now(UTC)
-        close_threshold = now - timedelta(days=wait_days)
-        warning_threshold = now - timedelta(days=warning_days)
-
-        # 1. Tickets to CLOSE
-        # Logic: In status 'pending_closure' and (last interaction or ingestion) > wait_days
-        # Also ensure we only close if we already sent a warning or if warning is not applicable.
-        # For simplicity, we check if last interaction > wait_days.
-        close_stmt = select(Ticket).where(
-            Ticket.status == "pending_closure", Ticket.last_synced_at <= close_threshold
-        )
-        to_close_result = await self.db.execute(close_stmt)
-        tickets_to_close = to_close_result.scalars().all()
-
-        closed_count = 0
-        for ticket in tickets_to_close:
-            # Send message to client
-            new_msg = TicketMessage(
-                ticket_id=ticket.id,
-                direction="outbound",
-                author_name="Aegis System",
-                body=close_msg,
-                created_at=now,
+        now = now or datetime.now(UTC)
+        result = await self.db.execute(
+            select(Ticket)
+            .where(
+                Ticket.status == PENDING_CLOSURE,
+                Ticket.external_id.not_like(f"{INTERNAL_EXTERNAL_ID_PREFIX}%"),
             )
-            self.db.add(new_msg)
+            .options(selectinload(Ticket.source))
+            .order_by(Ticket.id)
+        )
+        warned: list[int] = []
+        closed: list[int] = []
+        for ticket in result.scalars().all():
+            inactive_since = await self._inactive_since(ticket)
+            warning_at = await self._warning_sent_at(ticket.id, inactive_since)
 
-            # Record event
-            event = TicketEvent(
+            if warning_at is None:
+                if now - inactive_since >= timedelta(days=settings.warning_days):
+                    await self._warn(ticket, settings, now)
+                    warned.append(ticket.id)
+            elif now - warning_at >= settings.close_after_warning:
+                await self._close(ticket, settings, now)
+                closed.append(ticket.id)
+
+        logger.info("auto-close: %d warned, %d closed", len(warned), len(closed))
+        return {"enabled": True, "warned": warned, "closed": closed}
+
+    async def _inactive_since(self, ticket: Ticket) -> datetime:
+        last_message = await self.db.scalar(
+            select(func.max(TicketMessage.created_at)).where(
+                TicketMessage.ticket_id == ticket.id,
+                TicketMessage.is_internal.is_(False),
+                TicketMessage.author_name != AUTO_CLOSE_AUTHOR,
+            )
+        )
+        candidates = [
+            moment for moment in (ticket.status_changed_at, last_message) if moment is not None
+        ]
+        return max(candidates) if candidates else ticket.last_synced_at
+
+    async def _warning_sent_at(self, ticket_id: int, inactive_since: datetime) -> datetime | None:
+        """When the warning for the current stretch of inactivity was sent, if it was."""
+        return await self.db.scalar(
+            select(func.max(TicketEvent.occurred_at)).where(
+                TicketEvent.ticket_id == ticket_id,
+                TicketEvent.event_type == WARNING_EVENT,
+                TicketEvent.occurred_at >= inactive_since,
+            )
+        )
+
+    async def _warn(self, ticket: Ticket, settings: AutoCloseSettings, now: datetime) -> None:
+        self._send_message(ticket, settings.warning_message, now)
+        self.db.add(
+            TicketEvent(
                 ticket_id=ticket.id,
-                event_type="auto_closed",
-                payload={"reason": "inactivity", "days_inactive": wait_days},
+                event_type=WARNING_EVENT,
+                payload={"days_inactive": settings.warning_days},
                 occurred_at=now,
             )
-            self.db.add(event)
-
-            # Update ticket
-            old_status = ticket.status
-            ticket._status_change_actor = "Aegis (fechamento automático por inatividade)"
-            ticket.status = "resolved"
-            ticket.resolved_at = now
-            ticket.last_synced_at = now
-
-            # Update SLA clock if needed
-            from app.services.sla_service import SlaService
-
-            await SlaService(self.db).on_status_changed(ticket, old_status, "resolved", now)
-
-            closed_count += 1
-
-        # 2. Tickets to WARN
-        # Logic: In status 'pending_closure', last interaction > warning_days,
-        # AND haven't received a warning yet.
-        # We check the existence of a 'auto_warning_sent' event to avoid duplicates.
-        warn_stmt = select(Ticket).where(
-            Ticket.status == "pending_closure",
-            Ticket.last_synced_at <= warning_threshold,
-            Ticket.last_synced_at > close_threshold,  # Don't warn if already in close range
         )
-        to_warn_result = await self.db.execute(warn_stmt)
-        tickets_to_warn = to_warn_result.scalars().all()
 
-        warned_count = 0
-        for ticket in tickets_to_warn:
-            # Check if warning was already sent
-            check_event = await self.db.execute(
-                select(TicketEvent)
-                .where(
-                    TicketEvent.ticket_id == ticket.id,
-                    TicketEvent.event_type == "auto_warning_sent",
-                )
-                .limit(1)
-            )
-            if check_event.scalar_one_or_none():
-                continue
-
-            # Send warning message
-            new_msg = TicketMessage(
+    async def _close(self, ticket: Ticket, settings: AutoCloseSettings, now: datetime) -> None:
+        self._send_message(ticket, settings.close_message, now)
+        self.db.add(
+            TicketEvent(
                 ticket_id=ticket.id,
-                direction="outbound",
-                author_name="Aegis System",
-                body=warning_msg,
-                created_at=now,
-            )
-            self.db.add(new_msg)
-
-            # Record event
-            event = TicketEvent(
-                ticket_id=ticket.id,
-                event_type="auto_warning_sent",
-                payload={"days_inactive": warning_days},
+                event_type=CLOSED_EVENT,
+                payload={"reason": "inactivity", "days_inactive": settings.wait_days},
                 occurred_at=now,
             )
-            self.db.add(event)
+        )
+        old_status = ticket.status
+        # The message goes before the status in the outbox: the client reads
+        # why the ticket was closed before seeing it closed.
+        await self.db.flush()
+        ticket._status_change_actor = _STATUS_ACTOR
+        ticket.status = CLOSED_STATUS
+        ticket.resolved_at = now
+        await SlaService(self.db).on_status_changed(ticket, old_status, CLOSED_STATUS, now)
 
-            # Update last_synced_at to avoid immediate re-warning/closing?
-            # Or just rely on the event check.
-            # ticket.last_synced_at = now # If we update last_synced_at, we reset the timer.
-            # Better not update last_synced_at for warning, so the close timer keeps running.
-
-            warned_count += 1
-
-        await self.db.commit()
-        return {"closed": closed_count, "warned": warned_count}
+    def _send_message(self, ticket: Ticket, body: str, now: datetime) -> None:
+        if not body.strip():
+            return
+        self.db.add(
+            TicketMessage(
+                ticket_id=ticket.id,
+                direction="outbound",
+                author_name=AUTO_CLOSE_AUTHOR,
+                body=body,
+                created_at=now,
+            )
+        )
+        enqueue_webhook(
+            self.db,
+            ticket,
+            "agent_reply",
+            {
+                "external_id": ticket.external_id,
+                "body": body,
+                "agent_name": AUTO_CLOSE_AUTHOR,
+                "attachment_ids": [],
+            },
+        )

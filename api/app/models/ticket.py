@@ -127,6 +127,11 @@ class Ticket(Base):
     last_synced_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
+    # When the ticket entered its current status — set by ticket_sync_hooks on
+    # every status change, whatever the code path (auto-close counts from it).
+    status_changed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     source: Mapped[Source] = relationship("Source", back_populates="tickets")
     events: Mapped[list[TicketEvent]] = relationship(

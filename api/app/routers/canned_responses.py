@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, status
+from fastapi import APIRouter, HTTPException, status
 
 from app.core.auth import AdminUser, CurrentUser
 from app.core.dependencies import DbSession
@@ -13,8 +13,8 @@ from app.schemas.canned_response import (
 )
 from app.services.canned_response_service import CannedResponseService
 from app.services.message_service import MessageService
+from app.services.outbox_service import enqueue_webhook
 from app.services.ticket_service import TicketService
-from app.services.webhook_service import dispatch_webhook
 
 router = APIRouter(prefix="/v1/canned-responses", tags=["canned-responses"])
 
@@ -80,7 +80,6 @@ async def apply_canned_response(
     body: ApplyCannedResponseRequest,
     db: DbSession,
     current_user: CurrentUser,
-    background_tasks: BackgroundTasks,
 ) -> MessageResponse:
     svc = CannedResponseService(db)
     ticket_svc = TicketService(db)
@@ -102,7 +101,6 @@ async def apply_canned_response(
     # 2. Apply actions if present
     if canned.actions:
         actions = canned.actions
-        old_status = ticket.status
         # We use bulk_update logic for simplicity even for a single ticket
         await ticket_svc.bulk_update(
             [ticket.id],
@@ -112,44 +110,30 @@ async def apply_canned_response(
             changed_by_user_name=current_user.name,
             comment=f"Applied canned response: {canned.title}",
         )
-        # Reload ticket to get updated state for webhook
+        # Reload ticket to get the updated state
         ticket = await ticket_svc.get_ticket(ticket.id)
         assert ticket is not None
 
-        # Dispatch status webhook if it changed
-        new_status = actions.get("status")
-        if new_status and new_status != old_status and ticket.source and ticket.source.webhook_url:
-            background_tasks.add_task(
-                dispatch_webhook,
-                webhook_url=ticket.source.webhook_url,
-                webhook_secret=ticket.source.webhook_secret,
-                event_type="status_changed",
-                payload={
-                    "external_id": ticket.external_id,
-                    "status": new_status,
-                    "changed_by": current_user.name,
-                },
-                webhook_url_internal=ticket.source.webhook_url_internal,
-            )
+        # The status change, if any, is queued by ticket_sync_hooks. This route
+        # used to send its own status_changed as well (a duplicate, and without
+        # status_for_source).
 
     # 3. Send the message (reply)
     message = await msg_svc.create_outbound(ticket, final_body, current_user.name)
 
-    # 4. Trigger webhook if source has one
-    if ticket.source and ticket.source.webhook_url:
-        background_tasks.add_task(
-            dispatch_webhook,
-            webhook_url=ticket.source.webhook_url,
-            webhook_secret=ticket.source.webhook_secret,
-            event_type="agent_reply",
-            payload={
-                "external_id": ticket.external_id,
-                "body": final_body,
-                "agent_name": current_user.name,
-                "attachments": [],
-            },
-            webhook_url_internal=ticket.source.webhook_url_internal,
-        )
+    # 4. Queue the reply for the source's webhook
+    if enqueue_webhook(
+        db,
+        ticket,
+        "agent_reply",
+        {
+            "external_id": ticket.external_id,
+            "body": final_body,
+            "agent_name": current_user.name,
+            "attachment_ids": [],
+        },
+    ):
+        await db.commit()
 
     # Reload message with attachments (if any, though apply-canned doesn't support them yet)
     message = await msg_svc.get_with_attachments(message.id)

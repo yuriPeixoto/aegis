@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     # sources.rate_limit_per_minute. Above it, /v1/ingest/* answers 429.
     ingest_rate_limit_per_minute: int = 600
 
+    # Timezone of the daily aegis-worker jobs (auto-close at 02:00, reminders
+    # at 08:00, …). An IANA name.
+    scheduler_timezone: str = "America/Cuiaba"
+
     model_config = {
         "env_prefix": "AEGIS_",
         "env_file": str(_ENV_FILE),
