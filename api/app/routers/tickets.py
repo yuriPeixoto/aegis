@@ -7,9 +7,11 @@ from datetime import datetime
 from typing import Any
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile, status
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import AdminUser, CurrentUser
 from app.core.dependencies import DbSession
+from app.models.ticket import Ticket
 from app.schemas.checklist import ChecklistItemResponse, ChecklistProgress
 from app.schemas.tag import TagResponse
 from app.schemas.ticket import (
@@ -29,6 +31,7 @@ from app.schemas.ticket import (
     UpdateTypeRequest,
 )
 from app.services.attachment_service import AttachmentService
+from app.services.escalation_service import EscalationService
 from app.services.outbox_service import enqueue_webhook
 from app.services.ticket_search import TicketSearch
 from app.services.ticket_search_match import describe_matches
@@ -95,6 +98,39 @@ def _detail(ticket) -> TicketDetailResponse:  # type: ignore[no-untyped-def]
     )
 
 
+def _list_item(
+    t: Ticket, inbound_map: dict[int, datetime | None], match: Any = None
+) -> TicketResponse:
+    return TicketResponse(
+        id=t.id,
+        source_id=t.source_id,
+        source_name=t.source.name if t.source else "",
+        source_logo=t.source.logo if t.source else None,
+        external_id=t.external_id,
+        type=t.type,
+        priority=t.priority,
+        status=t.status,
+        subject=t.subject,
+        description=t.description,
+        source_metadata=t.source_metadata,
+        source_created_at=t.source_created_at,
+        source_updated_at=t.source_updated_at,
+        first_ingested_at=t.first_ingested_at,
+        last_synced_at=t.last_synced_at,
+        sla_due_at=t.sla_due_at,
+        first_response_due_at=t.first_response_due_at,
+        first_response_at=t.first_response_at,
+        resolved_at=t.resolved_at,
+        last_inbound_at=inbound_map.get(t.id),
+        assigned_to=_assignee(t),
+        tags=[TagResponse.model_validate(tag) for tag in t.tags],
+        occurrence_count=t.occurrence_count,
+        last_occurrence_at=t.last_occurrence_at,
+        checklist_progress=_checklist_progress(t),
+        search_match=SearchMatchResponse.model_validate(match) if match is not None else None,
+    )
+
+
 @router.get("", response_model=TicketListResponse)
 async def list_tickets(
     db: DbSession,
@@ -113,10 +149,17 @@ async def list_tickets(
     resolved_before: datetime | None = Query(None),
     tag_ids: list[int] | None = Query(None),
     ticket_ids: list[int] | None = Query(None),
+    stalled: bool = Query(
+        False,
+        description="Only stalled tickets (GET /v1/escalation/stalled), stalled longest "
+        "first; the other filters are ignored",
+    ),
     sort: TicketSort = Query("default"),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
 ) -> TicketListResponse:
+    if stalled:
+        return await _list_stalled(db, limit=limit, offset=offset)
     tickets, total, inbound_map = await TicketService(db).list_tickets(
         source_id=source_id,
         status=status,
@@ -143,42 +186,23 @@ async def list_tickets(
         else {}
     )
 
-    items = []
-    for t in tickets:
-        items.append(
-            TicketResponse(
-                id=t.id,
-                source_id=t.source_id,
-                source_name=t.source.name if t.source else "",
-                source_logo=t.source.logo if t.source else None,
-                external_id=t.external_id,
-                type=t.type,
-                priority=t.priority,
-                status=t.status,
-                subject=t.subject,
-                description=t.description,
-                source_metadata=t.source_metadata,
-                source_created_at=t.source_created_at,
-                source_updated_at=t.source_updated_at,
-                first_ingested_at=t.first_ingested_at,
-                last_synced_at=t.last_synced_at,
-                sla_due_at=t.sla_due_at,
-                first_response_due_at=t.first_response_due_at,
-                first_response_at=t.first_response_at,
-                resolved_at=t.resolved_at,
-                last_inbound_at=inbound_map.get(t.id),
-                assigned_to=_assignee(t),
-                tags=[TagResponse.model_validate(tag) for tag in t.tags],
-                occurrence_count=t.occurrence_count,
-                last_occurrence_at=t.last_occurrence_at,
-                checklist_progress=_checklist_progress(t),
-                search_match=(
-                    SearchMatchResponse.model_validate(matches[t.id]) if t.id in matches else None
-                ),
-            )
-        )
+    items = [_list_item(t, inbound_map, matches.get(t.id)) for t in tickets]
 
     return TicketListResponse(items=items, total=total, limit=limit, offset=offset)
+
+
+async def _list_stalled(db: AsyncSession, *, limit: int, offset: int) -> TicketListResponse:
+    entries = await EscalationService(db).stalled()
+    since = {entry.ticket.id: entry.since for entry in entries}
+    tickets, _, inbound_map = await TicketService(db).list_tickets(
+        ticket_ids=list(since), limit=max(len(since), 1)
+    )
+    tickets.sort(key=lambda t: since[t.id])
+    page = tickets[offset : offset + limit]
+    items = [
+        _list_item(t, inbound_map).model_copy(update={"stalled_since": since[t.id]}) for t in page
+    ]
+    return TicketListResponse(items=items, total=len(tickets), limit=limit, offset=offset)
 
 
 @router.get("/{ticket_id}", response_model=TicketDetailResponse)

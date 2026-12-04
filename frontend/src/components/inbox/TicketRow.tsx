@@ -1,4 +1,5 @@
-import { CheckSquare } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { CheckSquare, Hourglass } from 'lucide-react'
 import type { Ticket } from '../../types/ticket'
 import { Avatar } from '../common/Avatar'
 import { StatusBadge } from './StatusBadge'
@@ -14,6 +15,19 @@ interface TicketRowProps {
   isBulkSelected?: boolean
   onToggleBulk?: (id: number, multi: boolean) => void
   onClick: () => void
+}
+
+const DAY_MS = 86_400_000
+
+function StalledBadge({ since }: { since: string }) {
+  const { t } = useTranslation()
+  const days = Math.floor((Date.now() - new Date(since).getTime()) / DAY_MS)
+  return (
+    <span className="flex items-center gap-1 text-[10px] text-amber-300 bg-amber-500/10 border border-amber-500/35 px-1.5 py-0.5 rounded">
+      <Hourglass className="w-3 h-3" />
+      {days > 0 ? t('inbox.stalled.badge', { count: days }) : t('inbox.stalled.badgeToday')}
+    </span>
+  )
 }
 
 function formatDate(iso: string | null) {
@@ -129,6 +143,7 @@ export function TicketRow({
           {ticket.priority && <PriorityBadge priority={ticket.priority} />}
           <StatusBadge status={ticket.status} />
           <SlaBadge status={ticket.sla_status} dueAt={ticket.sla_due_at} />
+          {ticket.stalled_since && <StalledBadge since={ticket.stalled_since} />}
           {ticket.checklist_progress && ticket.checklist_progress.total > 0 && (
             <span className="flex items-center gap-1 text-[10px] font-mono text-slate-400 bg-white/5 border border-white/10 px-1.5 py-0.5 rounded">
               <CheckSquare className="w-3 h-3" />

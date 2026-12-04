@@ -69,7 +69,9 @@ export function TicketList({
     <div className="flex flex-col h-full">
       <div className="px-4 py-2 border-b border-brand-border/50">
         <span className="text-[10px] text-slate-500 font-mono">
-          {t('inbox.ticketCount', { count: total })}
+          {filters.stalled
+            ? t('inbox.stalled.count', { count: total })
+            : t('inbox.ticketCount', { count: total })}
         </span>
       </div>
 

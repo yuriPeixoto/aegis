@@ -260,6 +260,15 @@
       "client": "Integration",
       "clientPlaceholder": "— Aegis internal (default) —",
       "assignToMe": "Assign to me"
+    },
+    "stalled": {
+      "scope": "Stalled tickets: warned by escalation, nothing new since",
+      "clear": "clear",
+      "count_one": "{{count}} ticket · stalled longest first",
+      "count_other": "{{count}} tickets · stalled longest first",
+      "badge_one": "stalled for {{count}} day",
+      "badge_other": "stalled for {{count}} days",
+      "badgeToday": "stalled since today"
     }
   },
   "sla": {
@@ -745,7 +754,17 @@
       "justNow": "just now",
       "onCallReminder": "On-call reminder for",
       "trainingReminder": "Training reminder for",
-      "assignedYou": "assigned you to"
+      "assignedYou": "assigned you to",
+      "stalledDigest": "Weekly digest:",
+      "stalledDigestCount_one": "{{count}} ticket",
+      "stalledDigestCount_other": "{{count}} tickets",
+      "stalledDigestTail": "still stalled",
+      "stalledDigestClients_one": "{{count}} from a client",
+      "stalledDigestClients_other": "{{count}} from clients",
+      "stalledDigestBreached_one": "{{count}} past SLA",
+      "stalledDigestBreached_other": "{{count}} past SLA",
+      "stalledDigestOldest_one": "oldest: {{count}} day",
+      "stalledDigestOldest_other": "oldest: {{count}} days"
     },
     "assignment": {
       "title": "New ticket assigned to you",

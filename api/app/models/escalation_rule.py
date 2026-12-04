@@ -3,7 +3,17 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Index, Integer, String, func
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    false,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -37,6 +47,11 @@ class EscalationRule(Base):
         Integer, ForeignKey("tags.id", ondelete="SET NULL"), nullable=True
     )
     cooldown_hours: Mapped[float] = mapped_column(Float, nullable=False, default=24.0)
+    # Whether the rule looks at internal tickets (AEGIS-…): off for "no update" rules,
+    # since those tickets are the team's own backlog
+    include_internal: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
@@ -65,3 +80,6 @@ class TicketEscalation(Base):
     triggered_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    # The state the rule warned about (EscalationService): it warns once per state.
+    # Null on rows from before 1.11.0.
+    state_key: Mapped[str | None] = mapped_column(String(100), nullable=True)

@@ -25,6 +25,8 @@ class EscalationRuleCreate(BaseModel):
     action_user_id: int | None = None
     action_tag_id: int | None = None
     cooldown_hours: float = 24.0
+    # Left out: off for "no update" rules, on for the others
+    include_internal: bool | None = None
 
 
 class EscalationRuleUpdate(BaseModel):
@@ -38,6 +40,7 @@ class EscalationRuleUpdate(BaseModel):
     action_user_id: int | None = None
     action_tag_id: int | None = None
     cooldown_hours: float | None = None
+    include_internal: bool | None = None
 
 
 class EscalationRuleResponse(BaseModel):
@@ -53,12 +56,26 @@ class EscalationRuleResponse(BaseModel):
     action_user_name: str | None
     action_tag_id: int | None
     cooldown_hours: float
+    include_internal: bool
     created_at: datetime
 
     model_config = {"from_attributes": True}
 
 
+class StalledTicketResponse(BaseModel):
+    ticket_id: int
+    external_id: str
+    subject: str
+    status: str
+    priority: str | None
+    stalled_since: datetime
+    stalled_days: int
+    sla_breached: bool
+    rule_ids: list[int]
+
+
 class EscalationRunResult(BaseModel):
     rules_evaluated: int
     tickets_escalated: int
+    tickets_stalled: int = 0
     actions_taken: list[str]

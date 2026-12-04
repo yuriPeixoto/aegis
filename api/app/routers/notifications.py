@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from typing import Any
 
 from fastapi import APIRouter, Query, status
 from pydantic import BaseModel
@@ -25,6 +26,7 @@ class NotificationResponse(BaseModel):
     created_at: datetime
     source_id: int | None = None
     source_name: str | None = None
+    payload: dict[str, Any] | None = None
 
     model_config = {"from_attributes": True}
 
@@ -59,6 +61,7 @@ def _to_response(n: object) -> NotificationResponse:
         created_at=n.created_at,  # type: ignore[attr-defined]
         source_id=source_id,
         source_name=source_name,
+        payload=getattr(n, "payload", None),
     )
 
 
