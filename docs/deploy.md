@@ -36,6 +36,17 @@ em uso: suba os dois arquivos e recrie o venv como em [Recriar o venv](#recriar-
 
 ### 3. Migrations (rodar sempre — inofensivo se não houver nada novo)
 
+**Extensões do PostgreSQL (uma vez por banco, antes da migration 049):** a busca usa `unaccent` e
+`pg_trgm` ([ADR-015](adr/015-postgres-ticket-search.md)). Crie-as como superusuário (ou como dono do banco,
+já que as duas são *trusted*) antes do `alembic upgrade`:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS unaccent WITH SCHEMA public;
+CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public;
+```
+
+Para desfazer, só depois de `alembic downgrade 048`: `DROP EXTENSION pg_trgm; DROP EXTENSION unaccent;`.
+
 ```bash
 cd /opt/aegis/api && venv/bin/alembic upgrade head
 ```
