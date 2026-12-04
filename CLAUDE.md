@@ -95,6 +95,7 @@ cd api && uv run alembic upgrade head
 cd api && uv run ruff check app tests && uv run ruff format --check app tests
 cd api && MYPYPATH=. uv run mypy --config-file pyproject.toml app
 cd api && uv run pytest tests/
+cd api && uv run alembic check          # on a database migrated to head: models match the migrations
 cd frontend && npm run type-check && npm run lint && npm run build   # PowerShell, not Git Bash
 
 # After changing dependencies

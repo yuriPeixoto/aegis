@@ -17,6 +17,7 @@ from sqlalchemy import (  # noqa: F401
     ForeignKey,
     Index,
     Integer,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -91,7 +92,7 @@ class Ticket(Base):
     pr_number: Mapped[str | None] = mapped_column(String(200), nullable=True)
 
     # CSAT — satisfaction survey
-    csat_rating: Mapped[int | None] = mapped_column(nullable=True)
+    csat_rating: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     csat_comment: Mapped[str | None] = mapped_column(Text, nullable=True)
     csat_submitted_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
