@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, HTTPException, status
 
-from app.core.auth import AdminUser
+from app.core.auth import AdminUser, CurrentUser
 from app.core.dependencies import DbSession
 from app.models.escalation_rule import EscalationRule
 from app.schemas.escalation import (
@@ -12,10 +14,12 @@ from app.schemas.escalation import (
     EscalationRuleResponse,
     EscalationRuleUpdate,
     EscalationRunResult,
+    StalledTicketResponse,
 )
 from app.services.escalation_service import EscalationService
 from app.services.job_runner import JOBS
 from app.services.manual_job_run import run_job_or_raise
+from app.services.stalled_digest_service import sla_breached
 
 router = APIRouter(prefix="/v1/escalation", tags=["escalation"])
 
@@ -34,6 +38,7 @@ def _rule_response(rule: EscalationRule) -> EscalationRuleResponse:
         action_user_name=rule.action_user.name if rule.action_user else None,
         action_tag_id=rule.action_tag_id,
         cooldown_hours=rule.cooldown_hours,
+        include_internal=rule.include_internal,
         created_at=rule.created_at,
     )
 
@@ -83,3 +88,24 @@ async def delete_rule(rule_id: int, db: DbSession, _: AdminUser) -> None:
 async def run_escalation(db: DbSession, _: AdminUser) -> EscalationRunResult:
     """Run the escalation rules now. The aegis-worker also runs them every 30 minutes."""
     return EscalationRunResult(**await run_job_or_raise(db, JOBS["escalation"]))
+
+
+@router.get("/stalled", response_model=list[StalledTicketResponse])
+async def list_stalled(db: DbSession, _: CurrentUser) -> list[StalledTicketResponse]:
+    """Tickets an escalation rule already warned about that are still in the same
+    state, the one stalled longest first (what the weekly digest counts)."""
+    now = datetime.now(UTC)
+    return [
+        StalledTicketResponse(
+            ticket_id=entry.ticket.id,
+            external_id=entry.ticket.external_id,
+            subject=entry.ticket.subject,
+            status=entry.ticket.status,
+            priority=entry.ticket.priority,
+            stalled_since=entry.since,
+            stalled_days=(now - entry.since).days,
+            sla_breached=sla_breached(entry.ticket, now),
+            rule_ids=entry.rule_ids,
+        )
+        for entry in await EscalationService(db).stalled(now)
+    ]

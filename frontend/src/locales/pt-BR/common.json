@@ -260,6 +260,15 @@
       "client": "Integração",
       "clientPlaceholder": "— Aegis interno (padrão) —",
       "assignToMe": "Atribuir a mim"
+    },
+    "stalled": {
+      "scope": "Chamados parados: avisados pela escalação e sem novidade desde então",
+      "clear": "limpar",
+      "count_one": "{{count}} chamado · do parado há mais tempo ao mais recente",
+      "count_other": "{{count}} chamados · do parado há mais tempo ao mais recente",
+      "badge_one": "parado há {{count}} dia",
+      "badge_other": "parado há {{count}} dias",
+      "badgeToday": "parado desde hoje"
     }
   },
   "sla": {
@@ -745,7 +754,17 @@
       "justNow": "agora",
       "onCallReminder": "Lembrete de plantão para",
       "trainingReminder": "Lembrete de treinamento para",
-      "assignedYou": "atribuiu você em"
+      "assignedYou": "atribuiu você em",
+      "stalledDigest": "Resumo semanal:",
+      "stalledDigestCount_one": "{{count}} chamado",
+      "stalledDigestCount_other": "{{count}} chamados",
+      "stalledDigestTail": "seguem parados",
+      "stalledDigestClients_one": "{{count}} de cliente",
+      "stalledDigestClients_other": "{{count}} de clientes",
+      "stalledDigestBreached_one": "{{count}} com SLA estourado",
+      "stalledDigestBreached_other": "{{count}} com SLA estourado",
+      "stalledDigestOldest_one": "mais antigo: {{count}} dia",
+      "stalledDigestOldest_other": "mais antigo: {{count}} dias"
     },
     "assignment": {
       "title": "Novo ticket atribuído a você",

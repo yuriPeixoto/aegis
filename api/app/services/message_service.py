@@ -1,9 +1,12 @@
+from datetime import UTC, datetime
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.ticket import Ticket
 from app.models.ticket_message import TicketMessage
+from app.services.sla_service import SlaService
 
 
 class MessageService:
@@ -39,6 +42,7 @@ class MessageService:
         author_user_id: int | None = None,
         mentioned_user_ids: list[int] | None = None,
     ) -> TicketMessage:
+        now = datetime.now(UTC)
         message = TicketMessage(
             ticket_id=ticket.id,
             direction="outbound",
@@ -47,8 +51,12 @@ class MessageService:
             is_internal=is_internal,
             author_user_id=author_user_id,
             mentioned_user_ids=mentioned_user_ids or [],
+            created_at=now,
         )
         self._db.add(message)
+        # An agent's public reply (automatic messages have no author_user_id)
+        if not is_internal and author_user_id is not None:
+            await SlaService(self._db).record_first_response(ticket, now)
         await self._db.commit()
 
         result = await self._db.execute(

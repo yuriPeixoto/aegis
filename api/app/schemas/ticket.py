@@ -65,6 +65,10 @@ class TicketResponse(BaseModel):
     sla_started_at: datetime | None = None
     sla_paused_seconds: int = 0
     sla_paused_since: datetime | None = None
+    first_response_due_at: datetime | None = None
+    first_response_at: datetime | None = None
+    # Only in a list with stalled=true: since when an escalation rule sees it stalled
+    stalled_since: datetime | None = None
     resolved_at: datetime | None = None
     last_inbound_at: datetime | None = None
     assigned_to: AssigneeResponse | None = None

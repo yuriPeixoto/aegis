@@ -84,7 +84,7 @@ export function NotificationBell() {
             ) : (
               notifications.map((notif) => {
                 const unread = !notif.read_at
-                const { icon: Icon, label } = notifMeta(notif, t)
+                const { icon: Icon, label, detail } = notifMeta(notif, t)
                 return (
                   <button
                     key={notif.id}
@@ -104,7 +104,7 @@ export function NotificationBell() {
                     <div className="flex-1 min-w-0">
                       <p className="text-xs text-slate-200 leading-snug">{label}</p>
                       <p className="text-[10px] text-slate-500 truncate mt-0.5">
-                        {notif.ticket_subject}
+                        {detail ?? notif.ticket_subject}
                       </p>
                     </div>
 

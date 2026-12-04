@@ -201,7 +201,7 @@ export function NotificationsPage() {
 
           {notifications.map((notif) => {
             const unread = !notif.read_at
-            const { icon: Icon, label } = notifMeta(notif, t)
+            const { icon: Icon, label, detail } = notifMeta(notif, t)
             const isSelected = selected.has(notif.id)
 
             return (
@@ -233,8 +233,8 @@ export function NotificationsPage() {
 
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-slate-200 leading-snug">{label}</p>
-                    {notif.ticket_subject && (
-                      <p className="text-xs text-slate-500 truncate mt-0.5">{notif.ticket_subject}</p>
+                    {(detail ?? notif.ticket_subject) && (
+                      <p className="text-xs text-slate-500 truncate mt-0.5">{detail ?? notif.ticket_subject}</p>
                     )}
                     {notif.source_name && (
                       <span className="inline-block mt-1 text-[10px] font-mono bg-white/5 border border-white/10 px-1.5 py-0.5 rounded text-slate-400">

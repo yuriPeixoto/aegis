@@ -1,5 +1,5 @@
 import React from 'react'
-import { AtSign, AlertTriangle, MessageCircle, CalendarDays, BookOpen, UserCheck } from 'lucide-react'
+import { AtSign, AlertTriangle, MessageCircle, CalendarDays, BookOpen, UserCheck, Hourglass } from 'lucide-react'
 
 export interface NotifMetaInput {
   type: string
@@ -7,18 +7,50 @@ export interface NotifMetaInput {
   ticket_id: number | null
   ticket_external_id: string | null
   event_date: string | null
+  payload?: Record<string, unknown> | null
 }
 
 export interface NotifMeta {
   icon: React.ElementType
   label: React.ReactNode
   href: string
+  // Second line; the ticket subject when absent
+  detail?: string
 }
 
-export function notifMeta(
-  notif: NotifMetaInput,
-  t: (key: string, opts?: Record<string, string>) => string,
-): NotifMeta {
+type Translate = (key: string, opts?: Record<string, string | number>) => string
+
+// Counts of a stalled_digest notification (stalled_digest_service.digest_payload)
+function stalledDigestMeta(payload: Record<string, unknown> | null | undefined, t: Translate): NotifMeta {
+  const count = Number(payload?.count ?? 0)
+  const clients = Number(payload?.clients ?? 0)
+  const breached = Number(payload?.sla_breached ?? 0)
+  const oldestDays = Number(payload?.oldest_days ?? 0)
+  const detail = [
+    t('notifications.bell.stalledDigestClients', { count: clients }),
+    breached > 0 ? t('notifications.bell.stalledDigestBreached', { count: breached }) : null,
+    t('notifications.bell.stalledDigestOldest', { count: oldestDays }),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  return {
+    icon: Hourglass,
+    label: (
+      <>
+        {t('notifications.bell.stalledDigest')}{' '}
+        <span className="font-semibold">{t('notifications.bell.stalledDigestCount', { count })}</span>{' '}
+        {t('notifications.bell.stalledDigestTail')}
+      </>
+    ),
+    href: '/?stalled=1',
+    detail,
+  }
+}
+
+export function notifMeta(notif: NotifMetaInput, t: Translate): NotifMeta {
+  if (notif.type === 'stalled_digest') {
+    return stalledDigestMeta(notif.payload, t)
+  }
   if (notif.type === 'on_call_reminder') {
     return {
       icon: CalendarDays,

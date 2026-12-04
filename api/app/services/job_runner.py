@@ -28,6 +28,8 @@ from app.models.outbox import OutboxEvent, OutboxStatus
 from app.services.auto_close_service import AutoCloseService
 from app.services.calendar_reminder_service import CalendarReminderService
 from app.services.escalation_service import EscalationService
+from app.services.sla_service import SlaService
+from app.services.stalled_digest_service import send_stalled_digest
 
 logger = logging.getLogger(__name__)
 
@@ -82,10 +84,27 @@ class DailyAt:
 
 
 @dataclass(frozen=True)
+class WeeklyAt:
+    weekday: int  # Monday = 0
+    at: time
+
+    def last_slot(self, now: datetime) -> datetime:
+        local_now = now.astimezone(ZoneInfo(settings.scheduler_timezone))
+        slot = local_now.replace(hour=self.at.hour, minute=self.at.minute, second=0, microsecond=0)
+        slot -= timedelta(days=(local_now.weekday() - self.weekday) % 7)
+        if slot > local_now:
+            slot -= timedelta(days=7)
+        return slot
+
+    def is_due(self, last_success: datetime | None, now: datetime) -> bool:
+        return last_success is None or last_success < self.last_slot(now)
+
+
+@dataclass(frozen=True)
 class Job:
     name: str
     lock_key: int
-    schedule: Every | DailyAt
+    schedule: Every | DailyAt | WeeklyAt
     run: JobFunction = field(repr=False)
 
 
@@ -106,6 +125,14 @@ async def _run_auto_close(db: AsyncSession) -> dict[str, Any]:
 
 async def _run_calendar_reminders(db: AsyncSession) -> dict[str, Any]:
     return await CalendarReminderService(db).run()
+
+
+async def _run_sla_breach(db: AsyncSession) -> dict[str, Any]:
+    return await SlaService(db).detect_breaches(datetime.now(UTC))
+
+
+async def _run_stalled_digest(db: AsyncSession) -> dict[str, Any]:
+    return await send_stalled_digest(db, datetime.now(UTC))
 
 
 async def _run_cleanup(db: AsyncSession) -> dict[str, Any]:
@@ -143,6 +170,8 @@ JOBS: dict[str, Job] = {
         Job("auto_close", 2, DailyAt(time(2, 0)), _run_auto_close),
         Job("calendar_reminders", 3, DailyAt(time(8, 0)), _run_calendar_reminders),
         Job("cleanup", 4, DailyAt(time(3, 0)), _run_cleanup),
+        Job("sla_breach", 5, Every(timedelta(minutes=5)), _run_sla_breach),
+        Job("stalled_digest", 6, WeeklyAt(0, time(8, 0)), _run_stalled_digest),
     )
 }
 

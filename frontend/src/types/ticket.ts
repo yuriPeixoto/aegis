@@ -94,6 +94,10 @@ export interface Ticket {
   checklist_progress: ChecklistProgress | null
   // Only in a list with a search term: where the term was found in this ticket.
   search_match?: SearchMatch | null
+  first_response_due_at?: string | null
+  first_response_at?: string | null
+  // Only in the stalled list (?stalled=1): since when escalation sees it stalled.
+  stalled_since?: string | null
 }
 
 export interface TicketDetail extends Ticket {
@@ -162,6 +166,9 @@ export interface TicketFilters {
   unassigned?: boolean
   tag_ids?: number[]
   ticket_ids?: number[]
+  // Only the tickets escalation already warned about and that are still stalled;
+  // the API ignores the other filters then.
+  stalled?: boolean
   // 'relevance' only changes the order while there is a search term.
   sort?: TicketSort
   limit?: number

@@ -145,7 +145,7 @@ def _fmt_ticket(t: dict) -> str:
     assigned = t.get("assigned_to") or {}
     tags = ", ".join(tag["name"] for tag in t.get("tags", [])) or "—"
     sla = t.get("sla_due_at") or "—"
-    return textwrap.dedent(f"""\
+    text = textwrap.dedent(f"""\
         ID: {t['id']}  |  Ref: {t['external_id']}
         Assunto: {t['subject']}
         Status: {t['status']}  |  Prioridade: {t.get('priority') or '—'}  |  Tipo: {t.get('type') or '—'}
@@ -154,6 +154,14 @@ def _fmt_ticket(t: dict) -> str:
         Tags: {tags}
         SLA vence em: {sla}
     """).strip()
+    if t.get("first_response_at") or t.get("first_response_due_at"):
+        text += (
+            f"\nPrimeira resposta: {t.get('first_response_at') or 'ainda não'}"
+            f"  |  meta: {t.get('first_response_due_at') or '—'}"
+        )
+    if t.get("stalled_since"):
+        text += f"\nParado desde: {t['stalled_since']}"
+    return text
 
 
 _MATCH_FIELD_LABELS = {
@@ -308,6 +316,14 @@ async def _list_tools() -> list[types.Tool]:
                     "unassigned": {
                         "type": "boolean",
                         "description": "Se true, retorna apenas tickets sem responsável",
+                    },
+                    "stalled": {
+                        "type": "boolean",
+                        "description": (
+                            "Se true, só os tickets parados: a escalação já avisou e nada mudou "
+                            "desde então (o mesmo do resumo semanal), do parado há mais tempo ao "
+                            "mais recente. Os outros filtros são ignorados."
+                        ),
                     },
                     "mine": {
                         "type": "boolean",
@@ -657,6 +673,9 @@ async def _call_tool(name: str, arguments: dict) -> list[types.TextContent]:
 async def _dispatch(name: str, args: dict) -> str:
     if name == "list_tickets":
         params: dict = {}
+        if args.get("stalled"):
+            params["stalled"] = True
+            args = {key: args[key] for key in ("limit", "offset") if key in args}
         for key in ("status", "priority", "search", "active_only", "unassigned"):
             if args.get(key) is not None:
                 params[key] = args[key]

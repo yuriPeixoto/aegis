@@ -13,6 +13,8 @@ export interface AppNotification {
   created_at: string
   source_id: number | null
   source_name: string | null
+  // Data of a notification not about one ticket (stalled_digest: the counts)
+  payload?: Record<string, unknown> | null
 }
 
 export function useNotifications() {

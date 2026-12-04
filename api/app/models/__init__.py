@@ -12,6 +12,7 @@ from app.models.modulo import Modulo
 from app.models.notification import Notification
 from app.models.outbox import OutboxDelivery, OutboxEvent
 from app.models.saved_view import SavedView
+from app.models.sla_event import SlaEvent
 from app.models.sla_policy import SlaPolicy
 from app.models.source import Source
 from app.models.source_rate_window import SourceRateWindow
@@ -39,6 +40,7 @@ __all__ = [
     "Notification",
     "OutboxDelivery",
     "OutboxEvent",
+    "SlaEvent",
     "SlaHoliday",
     "SlaPolicy",
     "Source",

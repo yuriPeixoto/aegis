@@ -1,93 +1,109 @@
-# SLA — Implementação e Roadmap
+# SLA
 
-## O que foi implementado
+Two clocks per ticket, both in business hours, and escalation rules that act on them. Decisions in
+[ADR-016](adr/016-sla-events-and-escalation-episodes.md).
 
-### Configuração em banco
+## Configuration
 
-**`business_hours_config`** (tabela singleton, id=1)
-- Horário comercial: seg–sex, 08:00–17:40
-- Almoço: 11:30–12:30
-- Timezone: `America/Cuiaba`
-- Editável diretamente no banco; UI de configuração está no roadmap
+**`business_hours_config`** (singleton, id = 1): working days, start and end, lunch break, timezone
+(Settings → SLA).
 
-**`sla_policies`** (por prioridade, em horas úteis)
-| Prioridade | Horas úteis | Equivalente aproximado |
-|---|---|---|
-| urgent  |  6h | < 1 dia útil |
-| high    | 24h | ~3 dias úteis |
-| medium  | 40h | ~5 dias úteis |
-| low     | 56h | ~7 dias úteis |
+**`sla_policies`**, one row per priority:
 
-### Ciclo de vida do SLA por ticket
-
-| Transição de status | Efeito no SLA |
+| Column | Meaning |
 |---|---|
-| `open → in_progress` | Clock inicia; `sla_due_at` calculado em horas úteis a partir deste momento |
-| `in_progress → pending_closure` | Clock pausado (`sla_paused_since = now`) — equipe aguarda validação do cliente |
-| `pending_closure → in_progress` | Clock retomado; `sla_due_at` recomputado: horas úteis restantes quando pausou, projetadas a partir de agora |
-| `→ resolved / closed / cancelled` | Clock finalizado |
+| `resolution_hours` | Business hours from the start of the resolution clock to the deadline |
+| `first_response_hours` | Business hours from creation to the team's first public reply. Null: no first response clock for that priority |
 
-**Fontes de alerta** (`sources.kind = "alert"`, ver [alert-ingest.md](alert-ingest.md)): o clock inicia na
-**criação** do ticket, pela política da prioridade, e a passagem para `in_progress` não o reinicia.
+`PATCH /v1/settings/sla/policies/{priority}` with `resolution_hours` and, optionally, `first_response_hours`
+(left out: kept; `null`: cleared).
 
-**Regra de cálculo:** o prazo é calculado em horas úteis reais, ignorando fins de semana, período fora do expediente e intervalo de almoço. Um ticket urgente aberto às 16h30 de uma sexta recebe prazo para segunda às ~10h40.
+**`sla_holidays`**: days that do not count.
 
-### Campos novos em `tickets`
+Deadlines count only business hours: an urgent ticket opened at 16:30 on a Friday with a 6 h target is due on
+Monday morning.
 
-| Campo | Tipo | Descrição |
-|---|---|---|
-| `sla_started_at` | timestamptz | Quando o clock SLA iniciou (primeira transição para `in_progress`) |
-| `sla_paused_seconds` | int | Total acumulado de segundos em `pending_closure` |
-| `sla_paused_since` | timestamptz | Momento em que a pausa atual começou (null se não está pausado) |
+## Resolution clock
 
-### `sla_status` computado (API)
-
-| Valor | Condição |
+| Status change | Effect |
 |---|---|
-| `null` | Sem `sla_due_at` (prioridade sem política configurada) |
-| `on_time` | Ativo, >20% do prazo restante |
-| `at_risk` | Ativo, ≤20% do prazo restante |
-| `paused` | Em `pending_closure` — aguardando validação do cliente |
-| `overdue` | Deadline ultrapassado (e não pausado) |
-| `met` | Status terminal (`resolved`, `closed`, `cancelled`) |
+| `open → in_progress` | Starts; `sla_due_at` from the priority's `resolution_hours` |
+| `in_progress → pending_closure` | Pauses (`sla_paused_since`): the team is waiting on the client |
+| `pending_closure → in_progress` | Resumes; the deadline moves by the business hours that were left when it paused |
+| `→ resolved / closed / cancelled` | Stops; `resolved_at` |
+| merged into another ticket | Stops and clears the deadline (the work goes on in the target) |
 
-### Override de prazo
+**Alert sources** (`sources.kind = 'alert'`, [alert-ingest.md](alert-ingest.md)) start the clock at creation.
 
-`PATCH /v1/tickets/{id}/sla` — restrito a `admin`
+An admin can move the deadline: `PATCH /v1/tickets/{id}/sla` with `due_at` and an optional `reason`.
 
-```json
-{ "due_at": "2026-03-25T17:00:00Z", "reason": "Aguardando fornecedor externo" }
-```
+## First response clock
 
-Registra evento `sla_overridden` no histórico do ticket.
+- Set at creation, for **client tickets of a system source** only: alerts have no one to reply to, and internal
+  tickets (`AEGIS-…`) are the team's own. `first_response_due_at` = creation + `first_response_hours`.
+- Stops at the **first public message by an agent** (`direction = outbound`, not internal, with an author user:
+  a reply or a canned reply). Automatic messages (auto-close, escalation) do not count. `first_response_at` is
+  recorded on every ticket, with or without a deadline.
+- The priority at creation sets the target; a later priority change does not move it.
 
-**UI de override:** ainda não implementada (ver roadmap abaixo).
+## SLA events
 
-### Dashboard
+`sla_events` is the append-only history of both clocks, written in the same transaction as the change:
 
-- `total_open` exclui `pending_closure` (aguardando cliente — fora da fila ativa)
-- `overdue` exclui `pending_closure` (SLA pausado — prazo não corre)
-- `resolved_today` conta `pending_closure + resolved + closed`
-- "Carga por Atendente" → coluna Resolvidos conta os mesmos três status
+| `kind` | When | `due_at` | `payload` |
+|---|---|---|---|
+| `started` | Resolution clock starts | New deadline | `priority`, `resolution_hours` |
+| `paused` / `resumed` | Waiting on the client / back to work | Deadline in force | — |
+| `stopped` | Terminal status, or merge | Deadline in force | `status`, `met` |
+| `due_overridden` | Admin moved the deadline | New deadline | `previous_due_at`, `changed_by`, `reason` |
+| `breached` | Resolution deadline passed | That deadline | `detected_at` |
+| `first_response` | First public agent reply | First response deadline | `met` (when there is a deadline) |
+| `first_response_breached` | First response deadline passed without a reply | That deadline | `detected_at` |
 
----
+- `met` on `stopped` is false when the clock ran past the deadline. A ticket closed while paused counts as stopped
+  when the pause began.
+- A breach is recorded once per ticket, kind and deadline. Its `occurred_at` is the deadline itself. The
+  `sla_breach` job of the aegis-worker looks for passed deadlines every 5 minutes; a late finish or a late first
+  reply records its own at once.
+- Tickets that existed before 1.11.0 have no history of their own: `first_response_at` was filled from the
+  earliest public agent message, and their first `breached` (if overdue) comes from the first job run.
 
-## O que falta para o MVP
+## `sla_status` (API)
 
-### Alta prioridade
+| Value | Condition |
+|---|---|
+| `null` | No `sla_due_at` |
+| `on_time` | Running, more than 20% of the time left |
+| `at_risk` | Running, 20% or less left |
+| `paused` | Waiting on the client |
+| `overdue` | Past the deadline, not paused |
+| `met` | Terminal status (whether it was on time is in the `stopped` event) |
 
-- [ ] **UI de override de prazo** — botão na sidebar do ticket (visível só para admin), abre popover com campo datetime + motivo opcional
-- [ ] **UI de configuração do SLA** — tela em Settings para editar `business_hours_config` e `sla_policies` sem precisar acessar o banco diretamente
-- [ ] **GF → Aegis status sync** — job `SendStatusChangeToAegis` no GF para notificar o Aegis quando o status muda pelo lado do cliente (ex: cliente reabre, gestor fecha)
+## Escalation
 
-### Média prioridade
+Rules (Settings → Escalation) match active tickets by priority and status and fire on a trigger:
+`no_update` (no real activity for N hours), `unassigned_time`, `sla_at_risk`, `sla_breach`. The action is a note
+mentioning admins or senior agents, a reassignment, a tag or a priority bump. The `escalation` job runs every
+30 minutes.
 
-- [ ] **Feriados** — tabela `sla_holidays` para descontar dias não úteis do cálculo (ex: Natal, feriados locais)
-- [ ] **SLA por source** — permitir que cada cliente (source) tenha seu próprio horário comercial e políticas, em vez de usar só a config global
-- [ ] **`resolved_at` dedicado** — coluna timestamp para registrar exatamente quando o ticket foi resolvido, em vez de usar `last_synced_at` como proxy no MTTR
+- **Once per state.** The state is what the rule matched: the last real activity, the last assignment, or the
+  deadline. The rule acts once for it and records it in `ticket_escalations.state_key`. While the ticket stays in
+  that state it is *stalled*, and the rule does not act again. Real activity, an assignment or a new deadline is
+  a new state; the rule may act again, but not sooner than its cooldown after the last time.
+- The note is new for each state, says why ("no update since…", "SLA due…"), and the people it mentions get it
+  in the bell. The note of an earlier state stays where it is.
+- Escalation's own notes and `escalation_*` events are not activity.
+- `include_internal`: whether the rule looks at internal tickets. Off for `no_update` rules by default.
+- SLA rules skip tickets paused while waiting on the client.
 
-### Baixa prioridade / pós-MVP
+**Stalled tickets**: `GET /v1/escalation/stalled`, or `GET /v1/tickets?stalled=true` (stalled longest first, with
+`stalled_since`). The inbox shows them at `/?stalled=1`. Every Monday at 08:00 the `stalled_digest` job sends each
+person a rule warns one `stalled_digest` notification (counts in `payload`: `count`, `clients`, `sla_breached`,
+`oldest_days`), linking to that list. Nothing stalled: no notification.
 
-- [ ] **First Response Time (FRT)** — medir tempo até a primeira mensagem outbound do agente, separado do tempo de resolução
-- [ ] **Escalação automática** — notificar agente/admin quando SLA está `at_risk` ou `overdue`
-- [ ] **Relatório de SLA** — página com histórico de compliance por período, por agente, por prioridade
+## Not done yet
+
+- First response on screen (ticket detail, reports): needs an approved mockup.
+- SLA compliance reports from `sla_events` (met vs. breached per period, agent, priority).
+- Business hours and policies per source.
+- Moving the resolution deadline when the priority changes.

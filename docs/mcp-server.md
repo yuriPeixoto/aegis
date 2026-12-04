@@ -24,6 +24,7 @@ Lista tickets com filtros opcionais.
 | `tags` | array de string | nomes de tag | Tickets com **qualquer** uma das tags; sem diferenciar maiúsculas |
 | `active_only` | boolean | `true` / `false` | Apenas tickets abertos ou em andamento |
 | `unassigned` | boolean | `true` / `false` | Apenas tickets sem responsável |
+| `stalled` | boolean | `true` / `false` | Apenas os tickets parados: a escalação já avisou e nada mudou desde então, do parado há mais tempo ao mais recente. Ignora os outros filtros ([sla.md](sla.md#escalation)) |
 | `mine` | boolean | `true` / `false` | Apenas os seus tickets |
 | `assigned_to_user_id` | integer | ID do usuário | Tickets de um responsável (ignorado com `mine`) |
 | `limit` | integer | 1–100 (padrão: 20) | Quantidade máxima de resultados |

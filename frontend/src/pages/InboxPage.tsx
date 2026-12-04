@@ -2,7 +2,7 @@ import { useState, useCallback, useMemo, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { Bookmark } from 'lucide-react'
+import { Bookmark, Hourglass, X } from 'lucide-react'
 import type { TicketFilters, TicketSort } from '../types/ticket'
 import { FilterBar } from '../components/inbox/FilterBar'
 import { TicketList } from '../components/inbox/TicketList'
@@ -30,6 +30,8 @@ export function InboxPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const { data: views = [] } = useSavedViews()
 
+  // The stalled list (link of the weekly digest): its own scope, like a view
+  const stalledMode = searchParams.get('stalled') === '1'
   const viewIdParam = searchParams.get('view')
   const activeViewId = viewIdParam ? Number(viewIdParam) : null
   const activeView = activeViewId ? views.find((v) => v.id === activeViewId) : null
@@ -42,10 +44,10 @@ export function InboxPage() {
   // Order while searching; not part of the filters, so it never ends up in a saved view.
   const [searchSort, setSearchSort] = useState<TicketSort>('relevance')
 
-  // Reset offset whenever the active view changes (switching views via sidebar)
+  // Reset offset whenever the active view (or the stalled list) changes
   useEffect(() => {
     setFilters((f) => ({ ...f, offset: 0 }))
-  }, [activeViewId])
+  }, [activeViewId, stalledMode])
 
   // When a view is active, derive filters from the view but keep local offset for pagination
   const effectiveFilters = useMemo<TicketFilters>(() => {
@@ -55,7 +57,8 @@ export function InboxPage() {
     return filters
   }, [activeView, filters, me])
 
-  const combinedFilters = useMemo(() => {
+  const combinedFilters = useMemo<TicketFilters>(() => {
+    if (stalledMode) return { stalled: true, offset: filters.offset, limit: PAGE_SIZE }
     // Queue only applies when no view is active
     const qf: Pick<TicketFilters, 'assigned_to_user_id' | 'unassigned'> = {}
     if (!activeView) {
@@ -64,7 +67,7 @@ export function InboxPage() {
     }
     const sort = effectiveFilters.search ? searchSort : undefined
     return { ...effectiveFilters, ...qf, sort, limit: PAGE_SIZE }
-  }, [effectiveFilters, queue, me, activeView, searchSort])
+  }, [effectiveFilters, queue, me, activeView, searchSort, stalledMode, filters.offset])
 
   const { data: ticketsData } = useTickets(combinedFilters)
   const tickets = ticketsData?.items ?? []
@@ -83,13 +86,13 @@ export function InboxPage() {
   )
 
   function handleFilterChange(newFilters: TicketFilters) {
-    // Changing filters manually deactivates the current view
-    if (activeViewId) setSearchParams({})
+    // Changing filters manually deactivates the current view (or the stalled list)
+    if (activeViewId || stalledMode) setSearchParams({})
     setFilters(newFilters)
   }
 
   function handleQueueChange(q: Queue) {
-    if (activeViewId) setSearchParams({})
+    if (activeViewId || stalledMode) setSearchParams({})
     setQueue(q)
   }
 
@@ -140,13 +143,13 @@ export function InboxPage() {
     <div className="h-full flex flex-col gap-4">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         {/* Queue tabs — dimmed when a view is active */}
-        <div className={`flex items-center gap-1 bg-white/5 border border-brand-border rounded-lg p-1 transition-opacity ${activeView ? 'opacity-40' : ''}`}>
+        <div className={`flex items-center gap-1 bg-white/5 border border-brand-border rounded-lg p-1 transition-opacity ${activeView || stalledMode ? 'opacity-40' : ''}`}>
           {tabs.map((tab) => (
             <button
               key={tab.key}
               onClick={() => handleQueueChange(tab.key)}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all duration-150 cursor-pointer
-                ${queue === tab.key && !activeView
+                ${queue === tab.key && !activeView && !stalledMode
                   ? 'bg-brand-purple text-white shadow-sm'
                   : 'text-slate-400 hover:text-slate-200'}`}
             >
@@ -179,7 +182,7 @@ export function InboxPage() {
           />
 
           {/* Save as view button — shown when there are active filters */}
-          {hasFilters && !activeView && (
+          {hasFilters && !activeView && !stalledMode && (
             <button
               onClick={() => setSaveModalFilters(filtersForSave)}
               className="flex items-center gap-1.5 px-3 py-2 text-xs text-slate-400 hover:text-slate-200 border border-brand-border hover:border-slate-600 rounded-lg transition-colors"
@@ -193,6 +196,19 @@ export function InboxPage() {
       </div>
 
       <div className="flex-1 min-h-0 rounded-xl overflow-hidden border border-brand-border bg-brand-surface/50 flex flex-col">
+        {stalledMode && (
+          <div className="flex items-center gap-2.5 px-4 py-2 border-b border-brand-border/50 bg-amber-500/5 text-xs text-slate-300 shrink-0">
+            <Hourglass className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <span className="flex-1">{t('inbox.stalled.scope')}</span>
+            <button
+              onClick={() => setSearchParams({})}
+              className="flex items-center gap-1 text-slate-500 hover:text-slate-200 transition-colors"
+            >
+              <X className="w-3 h-3" />
+              {t('inbox.stalled.clear')}
+            </button>
+          </div>
+        )}
         <TicketList
           filters={combinedFilters}
           selectedIndex={selectedIndex}
