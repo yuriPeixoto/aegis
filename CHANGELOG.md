@@ -2,6 +2,32 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.10.0] — 2026-12-04
+
+### Added
+- **Alert ingest contract v1** — `POST /v1/ingest/alerts` for sources of kind `alert`. `fingerprint` groups repeats of the same problem on the open ticket as occurrences (`occurrence_count`, `last_occurrence_at`, an `alert_occurrence` timeline event) without overwriting it; `event_id` is idempotent; a problem that fires again after its ticket was closed opens a new ticket linked by `previous_ticket_id`. Contract in `docs/alert-ingest.md`, decision in ADR-013. Migration 045.
+- **Source kind** (`system` | `alert`) with a per-source alert tag, critical-alert recipient and rate limit, editable in Settings → Integrations. Replaces the hardcoded critical-source map.
+- **Per-source ingest rate limit** on `/v1/ingest/*` (fixed one-minute windows in Postgres, 429 with `Retry-After`); default from `AEGIS_INGEST_RATE_LIMIT_PER_MINUTE` (600).
+- **Occurrence badge and link to the previous ticket** on the ticket page.
+- **Frontend CI job** — `type-check` (now `tsc -b`), `lint` and `build` on every pull request.
+
+### Changed
+- **`/health` checks the database** (`SELECT 1`, 2 s timeout) and answers 503 when it is down.
+- **SLA of alert sources starts at ticket creation.**
+- **API dependencies declared in `api/pyproject.toml` with a `uv.lock`**; `api/requirements.txt` is exported from the lock with hashes (`pip install --require-hashes`). `gunicorn` 25.3.0 is declared. FastAPI 0.165, Pydantic 2.14, SQLAlchemy 2.1.9, Alembic 1.20.1, asyncpg 0.32.
+- **python-jose replaced by PyJWT** — same HS256 tokens and claims; tokens issued before the upgrade stay valid.
+- **Frontend security updates** — axios 1.21, react-router-dom 6.30.6, vite 6.4.6, postcss 8.5.34, i18next 26 with react-i18next 16.
+- **Installation-specific values moved to configuration** — seed admin account (`AEGIS_SEED_ADMIN_*`), hosts blocked in tests (`AEGIS_TEST_BLOCKED_DB_HOSTS`) and the MCP project tags (`AEGIS_MCP_PROJECT_TAGS`); docs use generic examples.
+- Ruff and mypy target Python 3.14.
+
+### Removed
+- Unused `SettingsPage.tsx` and `@types/recharts`.
+
+### Deploy notes
+- Run `alembic upgrade head` (045) and set the recipient of each alert source.
+- Add `--no-control-socket` to the gunicorn `ExecStart` (gunicorn 25 control-socket permission error).
+- Do not add `AEGIS_CRITICAL_ALERT_EMAIL` to `.env`: it no longer exists, and an unknown `AEGIS_*` key stops the service from starting.
+
 ## [1.9.0] — 2026-09-29
 
 ### Added

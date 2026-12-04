@@ -17,6 +17,21 @@ from typing import Any
 
 APP_CHANGELOG: list[dict[str, Any]] = [
     {
+        "version": "1.10.0",
+        "date": "2026-12-04",
+        "highlights": [
+            "Novo: integrações do tipo alerta — um problema repetido vira ocorrência no "
+            "mesmo chamado aberto (com contador), em vez de abrir chamados duplicados; "
+            "se o chamado já foi fechado, abre um novo ligado ao anterior",
+            "Novo: em Configurações → Integrações, cada integração tem tipo, tag e "
+            "destinatário do alerta crítico, e um limite de chamados por minuto",
+            "Na tela do chamado: selo com o número de ocorrências e link para o chamado anterior",
+            "O SLA de chamados de alerta começa a contar na abertura",
+            "Bastidores: dependências atualizadas (correções de segurança), instalação "
+            "reproduzível e verificação do banco no /health",
+        ],
+    },
+    {
         "version": "1.9.0",
         "date": "2026-09-29",
         "highlights": [

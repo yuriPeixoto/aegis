@@ -10,8 +10,8 @@ _ENV_FILE = Path(__file__).parent.parent.parent / ".env"
 class Settings(BaseSettings):
     # Application
     app_name: str = "Aegis"
-    app_version: str = "1.9.0"
-    build_date: str = "2026-09-29"
+    app_version: str = "1.10.0"
+    build_date: str = "2026-12-04"
     github_url: str = "https://github.com/yuriPeixoto/aegis"
     debug: bool = False
 
