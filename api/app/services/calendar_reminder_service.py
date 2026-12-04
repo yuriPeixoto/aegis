@@ -23,7 +23,8 @@ class CalendarReminderService:
     async def run(self) -> dict[str, Any]:
         """
         Cria notificações de lembrete para eventos do dia seguinte.
-        Chamado pelo cron do OS ou pelo endpoint POST /v1/calendar/reminders/run.
+        Chamado pelo job do aegis-worker ou pelo endpoint POST /v1/calendar/reminders/run,
+        que dão o commit (o service não commita, para o dry run funcionar).
         """
         target_date = date.today() + timedelta(days=REMINDER_DAYS_AHEAD)
 
@@ -69,7 +70,7 @@ class CalendarReminderService:
                 label,
             )
 
-        await self._db.commit()
+        await self._db.flush()
         return {
             "target_date": str(target_date),
             "events_found": len(events),

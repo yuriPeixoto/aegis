@@ -7,6 +7,7 @@ from typing import Any
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.models.escalation_rule import EscalationRule, TicketEscalation
 from app.models.tag import Tag, ticket_tags
@@ -15,6 +16,7 @@ from app.models.ticket_event import TicketEvent
 from app.models.ticket_message import TicketMessage
 from app.models.user import User
 from app.schemas.escalation import EscalationRuleCreate, EscalationRuleUpdate
+from app.services.outbox_service import enqueue_webhook
 
 logger = logging.getLogger(__name__)
 
@@ -88,7 +90,9 @@ class EscalationService:
     # ── Run ───────────────────────────────────────────────────────────────────
 
     async def run(self) -> dict[str, Any]:
-        """Evaluate all active rules against active tickets. Called by cron."""
+        """Evaluate all active rules against active tickets.
+
+        Never commits: the aegis-worker job (or the manual run route) does."""
         now = datetime.now(tz=UTC)
         rules_result = await self._db.execute(
             select(EscalationRule).where(EscalationRule.is_active.is_(True))
@@ -162,7 +166,7 @@ class EscalationService:
             )
         # no_update is handled post-fetch using messages/events
 
-        result = await self._db.execute(stmt)
+        result = await self._db.execute(stmt.options(selectinload(Ticket.source)))
         return list(result.scalars().all())
 
     async def _should_trigger(self, rule: EscalationRule, ticket: Ticket, now: datetime) -> bool:
@@ -247,6 +251,12 @@ class EscalationService:
             user_result = await self._db.execute(select(User).where(User.id == rule.action_user_id))
             user = user_result.scalar_one_or_none()
             user_name = user.name if user else f"user#{rule.action_user_id}"
+            enqueue_webhook(
+                self._db,
+                ticket,
+                "assigned",
+                {"external_id": ticket.external_id, "assigned_to_name": user_name},
+            )
             self._db.add(
                 TicketEvent(
                     ticket_id=ticket.id,
@@ -263,6 +273,16 @@ class EscalationService:
                 return None  # already at max
             await self._db.execute(
                 update(Ticket).where(Ticket.id == ticket.id).values(priority=new_priority)
+            )
+            enqueue_webhook(
+                self._db,
+                ticket,
+                "priority_updated",
+                {
+                    "external_id": ticket.external_id,
+                    "priority": new_priority,
+                    "changed_by": f"Aegis (escalation: {rule.name})",
+                },
             )
             self._db.add(
                 TicketEvent(
@@ -371,4 +391,4 @@ class EscalationService:
             triggered_at=now,
         )
         self._db.add(log)
-        await self._db.commit()
+        await self._db.flush()

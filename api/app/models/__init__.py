@@ -7,6 +7,7 @@ from app.models.cliente_modulo import ClienteModulo
 from app.models.escalation_rule import EscalationRule, TicketEscalation
 from app.models.global_setting import GlobalSetting
 from app.models.holiday import SlaHoliday
+from app.models.job_run import JobRun
 from app.models.modulo import Modulo
 from app.models.notification import Notification
 from app.models.outbox import OutboxDelivery, OutboxEvent
@@ -33,6 +34,7 @@ __all__ = [
     "ClienteModulo",
     "EscalationRule",
     "GlobalSetting",
+    "JobRun",
     "Modulo",
     "Notification",
     "OutboxDelivery",

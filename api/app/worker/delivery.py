@@ -167,11 +167,11 @@ class OutboxDeliverer:
                 attempted = await self.run_once()
             except Exception:
                 logger.exception("outbox: delivery round failed")
-                await _wait(stop, _ERROR_BACKOFF_SECONDS)
+                await wait_or_stop(stop, _ERROR_BACKOFF_SECONDS)
                 continue
             # A full batch means there may be more due right now.
             if attempted < self._batch_size:
-                await _wait(stop, poll_interval)
+                await wait_or_stop(stop, poll_interval)
 
     async def _claim(self) -> list[ClaimedEvent]:
         async with self._session_factory() as session:
@@ -368,6 +368,6 @@ def _hours(delta: timedelta) -> int:
     return int(delta.total_seconds() // 3600)
 
 
-async def _wait(stop: asyncio.Event, seconds: float) -> None:
+async def wait_or_stop(stop: asyncio.Event, seconds: float) -> None:
     with contextlib.suppress(TimeoutError):
         await asyncio.wait_for(stop.wait(), timeout=seconds)
