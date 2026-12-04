@@ -28,6 +28,7 @@ from app.models.outbox import OutboxEvent, OutboxStatus
 from app.services.auto_close_service import AutoCloseService
 from app.services.calendar_reminder_service import CalendarReminderService
 from app.services.escalation_service import EscalationService
+from app.services.sla_service import SlaService
 
 logger = logging.getLogger(__name__)
 
@@ -108,6 +109,10 @@ async def _run_calendar_reminders(db: AsyncSession) -> dict[str, Any]:
     return await CalendarReminderService(db).run()
 
 
+async def _run_sla_breach(db: AsyncSession) -> dict[str, Any]:
+    return await SlaService(db).detect_breaches(datetime.now(UTC))
+
+
 async def _run_cleanup(db: AsyncSession) -> dict[str, Any]:
     """Old outbox events (their delivery attempts go with them), job runs and alert
     idempotency records."""
@@ -143,6 +148,7 @@ JOBS: dict[str, Job] = {
         Job("auto_close", 2, DailyAt(time(2, 0)), _run_auto_close),
         Job("calendar_reminders", 3, DailyAt(time(8, 0)), _run_calendar_reminders),
         Job("cleanup", 4, DailyAt(time(3, 0)), _run_cleanup),
+        Job("sla_breach", 5, Every(timedelta(minutes=5)), _run_sla_breach),
     )
 }
 

@@ -119,7 +119,9 @@ async def apply_canned_response(
         # status_for_source).
 
     # 3. Send the message (reply)
-    message = await msg_svc.create_outbound(ticket, final_body, current_user.name)
+    message = await msg_svc.create_outbound(
+        ticket, final_body, current_user.name, author_user_id=current_user.id
+    )
 
     # 4. Queue the reply for the source's webhook
     if enqueue_webhook(

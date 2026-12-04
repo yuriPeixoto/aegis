@@ -98,6 +98,7 @@ class IngestService:
                 assigned_to_user_id=data.assigned_to_user_id,
             )
             await start_alert_sla(self._db, source, ticket)
+            await SlaService(self._db).start_first_response_clock(ticket, source, ingested_at)
             self._db.add(ticket)
             await self._db.flush()  # get the id without committing
 

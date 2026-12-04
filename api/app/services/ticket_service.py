@@ -10,7 +10,7 @@ from sqlalchemy.orm import selectinload
 
 from app.models.source import Source  # noqa: F401 — loaded via selectinload
 from app.models.tag import Tag, ticket_tags
-from app.models.ticket import Ticket
+from app.models.ticket import INTERNAL_EXTERNAL_ID_PREFIX, Ticket
 from app.models.ticket_event import TicketEvent  # active — needed to create status_changed events
 from app.models.ticket_message import TicketMessage
 from app.models.user import User  # noqa: F401 — loaded via selectinload
@@ -23,7 +23,6 @@ _LOCAL_TZ = ZoneInfo("America/Cuiaba")
 # (open before closed, then priority, then newest).
 TicketSort = Literal["default", "relevance"]
 # external_id of tickets opened inside Aegis (no counterpart in the source system).
-INTERNAL_EXTERNAL_ID_PREFIX = "AEGIS-"
 
 _ALLOWED_TRANSITIONS: dict[str, set[str]] = {
     "open": {"in_progress", "cancelled"},
@@ -669,9 +668,7 @@ class TicketService:
         source.status = "merged"
         source.merged_into_ticket_id = target_ticket_id
         source.merged_at = now
-        source.sla_due_at = None
-        source.sla_started_at = None
-        source.sla_paused_since = None
+        SlaService(self._db).stop_for_merge(source, now)
         self._db.add(source)
 
         await self._db.commit()

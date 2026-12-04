@@ -29,12 +29,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.global_setting import GlobalSetting
-from app.models.ticket import Ticket
+from app.models.ticket import INTERNAL_EXTERNAL_ID_PREFIX, Ticket
 from app.models.ticket_event import TicketEvent
 from app.models.ticket_message import TicketMessage
 from app.services.outbox_service import enqueue_webhook
 from app.services.sla_service import SlaService
-from app.services.ticket_service import INTERNAL_EXTERNAL_ID_PREFIX
 
 logger = logging.getLogger(__name__)
 

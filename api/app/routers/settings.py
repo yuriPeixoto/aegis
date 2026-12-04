@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date, time
 
 from fastapi import APIRouter, HTTPException, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.core.auth import AdminUser, CurrentUser
@@ -40,10 +40,13 @@ class BusinessHoursUpdate(BaseModel):
 class SlaPolicyOut(BaseModel):
     priority: str
     resolution_hours: int
+    first_response_hours: int | None = None
 
 
 class SlaPolicyUpdate(BaseModel):
     resolution_hours: int
+    # Optional: left out, the current first response target is kept; null clears it.
+    first_response_hours: int | None = Field(default=None, ge=1)
 
 
 class HolidayOut(BaseModel):
@@ -161,7 +164,11 @@ async def get_sla_settings(db: DbSession, _admin: AdminUser) -> SlaSettingsOut:
             timezone=bh.timezone,
         ),
         policies=[
-            SlaPolicyOut(priority=p.priority, resolution_hours=p.resolution_hours)
+            SlaPolicyOut(
+                priority=p.priority,
+                resolution_hours=p.resolution_hours,
+                first_response_hours=p.first_response_hours,
+            )
             for p in policies_rows
         ],
         holidays=[
@@ -223,10 +230,16 @@ async def update_sla_policy(
         raise HTTPException(status_code=404, detail=f"Policy '{priority}' not found")
 
     policy.resolution_hours = body.resolution_hours
+    if "first_response_hours" in body.model_fields_set:
+        policy.first_response_hours = body.first_response_hours
     await db.commit()
     await db.refresh(policy)
 
-    return SlaPolicyOut(priority=policy.priority, resolution_hours=policy.resolution_hours)
+    return SlaPolicyOut(
+        priority=policy.priority,
+        resolution_hours=policy.resolution_hours,
+        first_response_hours=policy.first_response_hours,
+    )
 
 
 @router.post("/sla/holidays", response_model=HolidayOut, status_code=status.HTTP_201_CREATED)

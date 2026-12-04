@@ -69,6 +69,8 @@ def _detail(ticket) -> TicketDetailResponse:  # type: ignore[no-untyped-def]
         sla_started_at=ticket.sla_started_at,
         sla_paused_seconds=ticket.sla_paused_seconds or 0,
         sla_paused_since=ticket.sla_paused_since,
+        first_response_due_at=ticket.first_response_due_at,
+        first_response_at=ticket.first_response_at,
         resolved_at=ticket.resolved_at,
         assigned_to=_assignee(ticket),
         tags=[TagResponse.model_validate(t) for t in ticket.tags],
@@ -161,6 +163,8 @@ async def list_tickets(
                 first_ingested_at=t.first_ingested_at,
                 last_synced_at=t.last_synced_at,
                 sla_due_at=t.sla_due_at,
+                first_response_due_at=t.first_response_due_at,
+                first_response_at=t.first_response_at,
                 resolved_at=t.resolved_at,
                 last_inbound_at=inbound_map.get(t.id),
                 assigned_to=_assignee(t),
@@ -322,7 +326,7 @@ async def override_sla(
 
     old_priority = ticket.priority
     sla_svc = SlaService(db)
-    await sla_svc.override_due_at(ticket, body.due_at)
+    await sla_svc.override_due_at(ticket, body.due_at, changed_by=admin.name, reason=body.reason)
 
     new_priority = await sla_svc.infer_priority_for_deadline(body.due_at)
 
@@ -547,6 +551,8 @@ async def bulk_update_tickets(
             sla_started_at=t.sla_started_at,
             sla_paused_seconds=t.sla_paused_seconds or 0,
             sla_paused_since=t.sla_paused_since,
+            first_response_due_at=t.first_response_due_at,
+            first_response_at=t.first_response_at,
             assigned_to=_assignee(t),
             tags=[TagResponse.model_validate(tag) for tag in (t.tags or [])],
             merged_into_ticket_id=t.merged_into_ticket_id,

@@ -32,6 +32,9 @@ from app.core.database import Base
 from app.core.search_schema import TICKET_SEARCH_VECTOR_SQL
 from app.models.tag import ticket_tags
 
+# Tickets opened inside Aegis (the "Report a problem" flow) get external_id AEGIS-<ts>.
+INTERNAL_EXTERNAL_ID_PREFIX = "AEGIS-"
+
 
 class Ticket(Base):
     __tablename__ = "tickets"
@@ -79,6 +82,16 @@ class Ticket(Base):
     )
     # Non-null while the ticket is currently paused (waiting_client)
     sla_paused_since: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+    # First response clock (docs/sla.md): the deadline for the team's first public
+    # reply, set at creation for client tickets when the policy has a target, and
+    # when that reply happened (any ticket).
+    first_response_due_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    first_response_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
 
@@ -197,3 +210,8 @@ class Ticket(Base):
     # it does, so ticket_sync_hooks can report who made the change to the
     # source system's webhook instead of a generic "Aegis". See Aegis #1436/#1437.
     _status_change_actor = None  # type: str | None
+
+    @property
+    def is_internal(self) -> bool:
+        """Opened by the team inside Aegis, not by a client through a source."""
+        return self.external_id.startswith(INTERNAL_EXTERNAL_ID_PREFIX)
