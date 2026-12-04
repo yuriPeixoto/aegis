@@ -101,7 +101,8 @@ counted on that ticket.
 | 5xx | Aegis or its database unavailable | Retry with backoff, with the same `event_id` |
 
 Because `event_id` makes delivery idempotent, the sender can safely retry anything that did not get a 2xx
-(at-least-once delivery).
+(at-least-once delivery). Aegis remembers a processed `event_id` for **90 days**: a retry within that window is
+answered as `duplicate`; an older one is processed again.
 
 ## Rate limit
 

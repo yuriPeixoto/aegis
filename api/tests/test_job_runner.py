@@ -12,6 +12,7 @@ from httpx import AsyncClient
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.models.alert_event import AlertEvent
 from app.models.global_setting import GlobalSetting
 from app.models.job_run import JobRun
 from app.models.outbox import OutboxEvent
@@ -230,6 +231,36 @@ async def test_cleanup_removes_old_finished_outbox_events_only(
         "outbox_delivered_deleted": 1,
         "outbox_dead_deleted": 1,
         "job_runs_deleted": 0,
+        "alert_events_deleted": 0,
     }
     remaining = await db_session.scalar(select(func.count()).select_from(OutboxEvent))
     assert remaining == 3
+
+
+@pytest.mark.asyncio
+async def test_cleanup_forgets_alert_event_ids_after_90_days(
+    session_factory: async_sessionmaker[AsyncSession],
+    db_session: AsyncSession,
+    ingested_ticket: dict,
+) -> None:
+    now = datetime.now(UTC)
+
+    def alert_event(event_id: str, days_ago: int) -> AlertEvent:
+        return AlertEvent(
+            source_id=ingested_ticket["source_id"],
+            event_id=event_id,
+            fingerprint="disk-full",
+            result="occurrence",
+            received_at=now - timedelta(days=days_ago),
+        )
+
+    db_session.add_all([alert_event("old", 91), alert_event("recent", 89)])
+    await db_session.commit()
+
+    async with session_factory() as session:
+        result = await run_job(session, JOBS["cleanup"], trigger=Trigger.CLI)
+
+    assert result.result is not None
+    assert result.result["alert_events_deleted"] == 1
+    remaining = await db_session.scalars(select(AlertEvent.event_id))
+    assert list(remaining) == ["recent"]

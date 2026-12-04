@@ -55,7 +55,8 @@ for storage is PostgreSQL before any other store, until a pain has a name.
    cut the latency later (it is planned for real-time notifications anyway); at this volume polling costs
    nothing measurable.
 7. **Retention.** The cleanup job deletes delivered events after 30 days and given-up events and job runs
-   after 90.
+   after 90. It also forgets alert `event_id`s (`alert_events`, the idempotency record of
+   `/v1/ingest/alerts`) after 90 days.
 
 ## Consequences
 
