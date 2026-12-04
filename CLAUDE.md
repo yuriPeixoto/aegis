@@ -29,7 +29,8 @@ api/
 │   ├── models/       # SQLAlchemy ORM models
 │   ├── schemas/      # Pydantic v2 request/response schemas
 │   ├── routers/      # FastAPI routers (ingest, tickets, sources, auth)
-│   ├── services/     # Business logic (TicketService, SourceService)
+│   ├── services/     # Business logic (TicketService, SourceService, job_runner)
+│   ├── worker/       # aegis-worker: webhook outbox delivery + periodic jobs (ADR-014)
 │   └── main.py       # App factory + lifespan
 ├── alembic/          # Database migrations
 ├── tests/
@@ -50,6 +51,9 @@ docs/
 - **Ticket**: a support/incident ticket ingested from a source, mirrored in Aegis
 - **Event**: a state change pushed by the source (status changed, response added, etc.)
 - Aegis is the **system of record for team workflow** — source systems are the origin of tickets
+- **Outbox**: webhooks back to a source are written to `outbox_events` in the same transaction as the change
+  (`enqueue_webhook`, or `ticket_sync_hooks` for status) and delivered by the aegis-worker with retries — never
+  sent from a request (ADR-014). Job services (escalation, auto-close, reminders) never commit: the job runner does
 
 ## Integration Contract (gestão frota → Aegis)
 
@@ -79,6 +83,10 @@ cd api && uv sync
 
 # Run API locally
 cd api && uv run uvicorn app.main:app --reload
+
+# Run the worker (webhook delivery + jobs); one job by hand, rolled back
+cd api && uv run python -m app.worker
+cd api && uv run python -m app.worker run-once auto_close --dry-run
 
 # Run migrations
 cd api && uv run alembic upgrade head

@@ -43,12 +43,15 @@ cd /opt/aegis/api && venv/bin/alembic upgrade head
 > **Não pular este passo.** Se houver coluna nova no modelo e a migration não rodar,
 > o backend sobe mas todas as requisições que tocam aquela tabela retornam 500.
 
-### 4. Reiniciar o backend
+### 4. Reiniciar o backend e o worker
 
 ```bash
-systemctl restart aegis
-systemctl status aegis
+systemctl restart aegis aegis-worker
+systemctl status aegis aegis-worker
 ```
+
+O `aegis-worker` usa o mesmo código e o mesmo venv da API: reinicie os dois juntos, sempre depois das
+migrations (ver [aegis-worker](#aegis-worker-webhooks-e-tarefas-periódicas)).
 
 ---
 
@@ -163,99 +166,102 @@ systemctl restart aegis
 
 ---
 
-## Tarefas periódicas (cron)
+## aegis-worker: webhooks e tarefas periódicas
 
-Dois processos do Aegis precisam ser chamados periodicamente pelo sistema operacional:
+Desde a 1.11.0 (ADR-014), um segundo processo, `python -m app.worker`, roda ao lado da API:
 
-| Processo | Endpoint | Frequência recomendada | Descrição |
-|----------|----------|------------------------|-----------|
-| Escalation | `POST /v1/escalation/run` | a cada 30 min | Avalia as regras de escalação e age sobre tickets que violaram condições |
-| Auto-close | `POST /v1/auto-close/run` | 1× por dia (ex: 02:00) | Fecha tickets inativos que ultrapassaram o threshold configurado |
+- **Entrega dos webhooks** para os sistemas de origem. A API só grava cada webhook na tabela `outbox_events`, na
+  mesma transação da mudança; o worker entrega com novas tentativas (30 s, 2 min, 10 min, 30 min e depois de hora
+  em hora) e desiste com motivo depois de 24 h ou com um 4xx que não adianta repetir. Cada tentativa fica em
+  `outbox_deliveries`.
+- **Tarefas periódicas**, cada uma atrás de um advisory lock e registrada em `job_runs`:
 
-### Como funciona a autenticação
+| Job | Quando | O quê |
+|-----|--------|-------|
+| `escalation` | a cada 30 min | Avalia as regras de escalação |
+| `auto_close` | todo dia às 02:00 | Avisa e fecha tickets em `pending_closure` sem atividade (se ligado em Configurações) |
+| `cleanup` | todo dia às 03:00 | Apaga da outbox o que foi entregue há 30 dias, as desistências e os `job_runs` com mais de 90 |
+| `calendar_reminders` | todo dia às 08:00 | Lembretes de plantão e treinamento do dia seguinte |
 
-Ambos os endpoints exigem um JWT de administrador (`AdminUser`). Como o token expira, o script de cron precisa **fazer login a cada execução** para obter um token fresco — não há token fixo.
+Os horários seguem `AEGIS_SCHEDULER_TIMEZONE` (padrão `America/Cuiaba`). Um job atrasado (worker parado na hora)
+roda assim que o worker volta; um restart não repete o que já rodou. Não há cron nem usuário de serviço.
 
-### Pré-requisito: usuário de serviço
+### Service file do worker
 
-Crie (ou identifique) uma conta admin no Aegis dedicada exclusivamente a jobs automáticos. Nunca use a conta pessoal do administrador — assim a senha pode ser trocada sem quebrar o cron.
+Localização: `/etc/systemd/system/aegis-worker.service`
 
+```ini
+[Unit]
+Description=Aegis worker (webhook outbox and periodic jobs)
+After=network.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/aegis/api
+EnvironmentFile=/opt/aegis/api/.env
+ExecStart=/opt/aegis/api/venv/bin/python -m app.worker
+Restart=always
+RestartSec=5
+StandardOutput=append:/var/log/aegis_worker.log
+StandardError=append:/var/log/aegis_worker.log
+
+[Install]
+WantedBy=multi-user.target
 ```
-Nome:  Aegis Scheduler
-Email: scheduler@aegis.example.com   (não precisa ser e-mail real)
-Role:  admin
-```
 
-### Script de cron (`/opt/aegis/run_job.sh`)
-
-Crie o arquivo `/opt/aegis/run_job.sh` no servidor:
+O `WorkingDirectory` precisa ser o da API: os anexos das respostas são lidos de `uploads/` na hora da entrega.
+Uma instância basta; uma segunda (por engano ou durante uma troca) não entrega nada em dobro nem roda um job duas
+vezes.
 
 ```bash
-#!/usr/bin/env bash
-# Uso: run_job.sh <endpoint>
-# Exemplo: run_job.sh /v1/escalation/run
-
-set -euo pipefail
-
-AEGIS_URL="http://127.0.0.1:8000"
-AEGIS_EMAIL="scheduler@aegis.example.com"
-AEGIS_PASSWORD="<senha-do-scheduler>"   # mude para a senha real
-ENDPOINT="${1:?endpoint obrigatório}"
-
-# 1. Login — obtém JWT fresco
-TOKEN=$(curl -sf -X POST "${AEGIS_URL}/v1/auth/login" \
-  -H "Content-Type: application/json" \
-  -d "{\"email\":\"${AEGIS_EMAIL}\",\"password\":\"${AEGIS_PASSWORD}\"}" \
-  | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])")
-
-# 2. Chama o endpoint com o token
-RESPONSE=$(curl -sf -X POST "${AEGIS_URL}${ENDPOINT}" \
-  -H "Authorization: Bearer ${TOKEN}" \
-  -H "Content-Type: application/json")
-
-echo "[$(date -Iseconds)] ${ENDPOINT} → ${RESPONSE}"
+systemctl daemon-reload
+systemctl enable --now aegis-worker
+tail -f /var/log/aegis_worker.log
 ```
 
-Torne-o executável:
+### Rodar um job na mão
 
 ```bash
-chmod 750 /opt/aegis/run_job.sh
-chown root:root /opt/aegis/run_job.sh   # só root lê (contém senha)
+cd /opt/aegis/api
+runuser -u www-data -- venv/bin/python -m app.worker run-once auto_close --dry-run   # mostra o que faria e desfaz
+runuser -u www-data -- venv/bin/python -m app.worker run-once escalation              # roda de verdade
 ```
 
-### Configuração do crontab
+O resultado sai em JSON. O `--dry-run` desfaz tudo e não registra nada. Pela tela, escalação e lembretes têm o
+botão de rodar agora (`POST /v1/escalation/run`, `POST /v1/calendar/reminders/run`), que passa pelo mesmo lock e
+responde 409 se o worker estiver rodando o job naquele momento.
 
-```bash
-crontab -e
+### Conferir
+
+```sql
+-- Últimas execuções de cada job
+SELECT job, trigger, status, started_at, result, error
+FROM job_runs ORDER BY started_at DESC LIMIT 20;
+
+-- Webhooks parados ou que desistiram
+SELECT id, ticket_id, event_type, status, attempts, next_attempt_at, last_error
+FROM outbox_events WHERE status <> 'delivered' ORDER BY id DESC LIMIT 50;
 ```
 
-Adicione as duas linhas:
+### Webhooks: o que o receptor recebe
 
-```cron
-# Aegis — escalation: a cada 30 minutos
-*/30 * * * *  /opt/aegis/run_job.sh /v1/escalation/run >> /var/log/aegis_cron.log 2>&1
+POST com corpo JSON `{"event": <tipo>, ...}` e os headers:
 
-# Aegis — auto-close: 1x por dia às 02:00
-0 2 * * *     /opt/aegis/run_job.sh /v1/auto-close/run  >> /var/log/aegis_cron.log 2>&1
-```
+| Header | Conteúdo |
+|--------|----------|
+| `X-Aegis-Signature` | `sha256=<HMAC-SHA256 do corpo com o webhook_secret da fonte>` |
+| `X-Aegis-Event` | O tipo do evento (`status_changed`, `agent_reply`, …) |
+| `X-Aegis-Delivery` | Id do evento na outbox. A entrega é *at least once*: o receptor pode usar o id para descartar uma repetição |
 
-### Verificação
+Os eventos de um mesmo ticket chegam na ordem em que aconteceram. A URL e o segredo são lidos da fonte na hora
+da entrega: corrigir a URL de uma fonte também corrige o que está na fila para ela.
 
-Após configurar, rode manualmente para testar:
+### Vindo do cron (até a 1.10.0)
 
-```bash
-/opt/aegis/run_job.sh /v1/escalation/run
-# Saída esperada (exemplo):
-# [2026-03-28T02:00:01+00:00] /v1/escalation/run → {"rules_evaluated":4,"tickets_escalated":1}
-```
-
-Monitore o log:
-
-```bash
-tail -f /var/log/aegis_cron.log
-```
-
-> **Segurança:** o script contém a senha do scheduler em texto plano. Permissões `750` + `chown root` garantem que apenas root leia o arquivo. Se o servidor tiver HashiCorp Vault ou variáveis de ambiente protegidas, mova `AEGIS_PASSWORD` para lá.
+Até a 1.10.0, um `run_job.sh` no crontab do root fazia login com um usuário admin de serviço e chamava as rotas
+de escalação e auto-close. Depois de ver o worker rodando os jobs (`job_runs`), apague as linhas do crontab, o
+script e desative o usuário de serviço.
 
 ---
 

@@ -8,6 +8,10 @@ still without activity, the ticket is resolved with the closing message. A
 ticket is never closed without a warning first, so turning the feature on sends
 warnings, not a wave of closures.
 
+Internal tickets (opened inside Aegis, external_id ``AEGIS-…``) are left out:
+the source system has no such ticket, so no client would read the messages,
+and closing the team's own work is the team's call.
+
 Both messages go to the source system as agent replies, through the outbox.
 The service never commits: the aegis-worker job commits (or rolls back, in a dry
 run) the whole run.
@@ -30,6 +34,7 @@ from app.models.ticket_event import TicketEvent
 from app.models.ticket_message import TicketMessage
 from app.services.outbox_service import enqueue_webhook
 from app.services.sla_service import SlaService
+from app.services.ticket_service import INTERNAL_EXTERNAL_ID_PREFIX
 
 logger = logging.getLogger(__name__)
 
@@ -83,7 +88,10 @@ class AutoCloseService:
         now = now or datetime.now(UTC)
         result = await self.db.execute(
             select(Ticket)
-            .where(Ticket.status == PENDING_CLOSURE)
+            .where(
+                Ticket.status == PENDING_CLOSURE,
+                Ticket.external_id.not_like(f"{INTERNAL_EXTERNAL_ID_PREFIX}%"),
+            )
             .options(selectinload(Ticket.source))
             .order_by(Ticket.id)
         )

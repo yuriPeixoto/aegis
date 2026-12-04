@@ -121,6 +121,23 @@ async def test_long_inactive_ticket_is_warned_first_never_closed_at_once(
 
 @pytest.mark.asyncio
 @pytest.mark.usefixtures("auto_close_on")
+async def test_internal_tickets_are_left_out(
+    db_session: AsyncSession, ingested_ticket: dict
+) -> None:
+    """A ticket opened inside Aegis has no counterpart in the source system: no
+    client would read the warning, and closing the team's own work is the team's call."""
+    ticket_id = ingested_ticket["ticket_id"]
+    await db_session.execute(
+        update(Ticket).where(Ticket.id == ticket_id).values(external_id="AEGIS-1785434643")
+    )
+    await put_in_pending_closure(db_session, ticket_id, days_ago=120)
+
+    assert await run_auto_close(db_session) == {"enabled": True, "warned": [], "closed": []}
+    assert await outbox(db_session, ticket_id) == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.usefixtures("auto_close_on")
 async def test_recently_pending_ticket_is_left_alone(
     db_session: AsyncSession, ingested_ticket: dict
 ) -> None:

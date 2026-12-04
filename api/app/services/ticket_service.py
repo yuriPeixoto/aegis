@@ -18,6 +18,8 @@ from app.services.notification_service import NotificationService
 from app.services.sla_service import SlaService
 
 _LOCAL_TZ = ZoneInfo("America/Cuiaba")
+# external_id of tickets opened inside Aegis (no counterpart in the source system).
+INTERNAL_EXTERNAL_ID_PREFIX = "AEGIS-"
 
 _ALLOWED_TRANSITIONS: dict[str, set[str]] = {
     "open": {"in_progress", "cancelled"},
@@ -514,9 +516,8 @@ class TicketService:
                 self._db.add(source)
                 await self._db.flush()
 
-        # Generate external_id: AEGIS-<timestamp>
         now = datetime.now(UTC)
-        external_id = f"AEGIS-{int(now.timestamp())}"
+        external_id = f"{INTERNAL_EXTERNAL_ID_PREFIX}{int(now.timestamp())}"
 
         ticket = Ticket(
             source_id=source.id,
