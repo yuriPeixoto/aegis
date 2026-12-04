@@ -37,6 +37,10 @@ thousand rows.
    term is looked up in the text: full text over subject, description and messages, with every word as a
    prefix so a half-typed word matches; the subject substring; the subject typo match. A bare number is also
    the ticket id.
+   The filter is `tickets.id IN (matching tickets UNION tickets of matching messages)`, not one `OR`: an
+   `EXISTS` on the messages inside an `OR` keeps PostgreSQL from combining indexes and scans every ticket
+   (about 39 ms on a copy of a real database), while the `UNION` lets each branch use its own index (about
+   2 ms for the count).
 6. **Plural of -ão words.** Unaccented, the Portuguese stemmer no longer folds -ção/-ções and -ão/-ões
    ("manutenção" → manutenca, "manutenções" → manutenco). The query adds the root of such a word as an
    alternative prefix (`manuten:*`).

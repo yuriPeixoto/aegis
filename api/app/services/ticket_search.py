@@ -16,14 +16,15 @@ from dataclasses import dataclass
 
 from sqlalchemy import (
     ColumnElement,
+    Select,
     case,
-    exists,
     false,
     func,
     literal,
     literal_column,
     or_,
     select,
+    union,
 )
 
 from app.core.search_schema import TS_CONFIG
@@ -114,20 +115,14 @@ class TicketSearch:
         return f"%{_escape_like(self.term)}%"
 
     def _text_conditions(self) -> list[ColumnElement[bool]]:
+        """Conditions on the tickets table itself (each one served by an index)."""
         conditions: list[ColumnElement[bool]] = [
             func.f_unaccent(Ticket.subject).ilike(
                 func.f_unaccent(self.like_pattern()), escape="\\"
             ),
         ]
         if self.tsquery is not None:
-            query = self.tsquery_expression()
-            conditions.append(Ticket.search_vector.op("@@")(query))
-            conditions.append(
-                exists().where(
-                    TicketMessage.ticket_id == Ticket.id,
-                    TicketMessage.search_vector.op("@@")(query),
-                )
-            )
+            conditions.append(Ticket.search_vector.op("@@")(self.tsquery_expression()))
         if len(self.term) >= MIN_TYPO_TERM_LENGTH:
             conditions.append(self.typo_match())
         return conditions
@@ -145,12 +140,34 @@ class TicketSearch:
         return conditions
 
     def condition(self) -> ColumnElement[bool]:
-        conditions: list[ColumnElement[bool]] = []
+        """``tickets.id IN (matching tickets UNION tickets of matching messages)``.
+
+        Not one OR over the joined conditions: an EXISTS on the messages inside an OR
+        keeps PostgreSQL from combining the indexes, and it scans every ticket. As a
+        UNION, each branch uses its own index (BitmapOr over the ticket indexes, the
+        GIN index on the messages).
+        """
+        ticket_conditions: list[ColumnElement[bool]] = []
         if self.looks_up_text:
-            conditions.extend(self._text_conditions())
+            ticket_conditions.extend(self._text_conditions())
         if self.looks_up_reference:
-            conditions.extend(self._reference_conditions())
-        return or_(*conditions) if conditions else false()
+            ticket_conditions.extend(self._reference_conditions())
+        if not ticket_conditions:
+            return false()
+        # correlate(None): these are standalone subqueries with their own FROM, even
+        # though the enclosing query selects from tickets too.
+        branches: list[Select[int]] = [
+            select(Ticket.id).where(or_(*ticket_conditions)).correlate(None)
+        ]
+        if self.looks_up_text and self.tsquery is not None:
+            branches.append(
+                select(TicketMessage.ticket_id)
+                .where(TicketMessage.search_vector.op("@@")(self.tsquery_expression()))
+                .correlate(None)
+            )
+        if len(branches) == 1:
+            return Ticket.id.in_(branches[0])
+        return Ticket.id.in_(union(*branches))
 
     def rank(self) -> ColumnElement[float]:
         """Higher is better: exact reference or id, then text relevance plus similarity."""
