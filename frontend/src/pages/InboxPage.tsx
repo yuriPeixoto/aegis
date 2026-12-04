@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { Bookmark } from 'lucide-react'
-import type { TicketFilters } from '../types/ticket'
+import type { TicketFilters, TicketSort } from '../types/ticket'
 import { FilterBar } from '../components/inbox/FilterBar'
 import { TicketList } from '../components/inbox/TicketList'
 import { BulkActionBar } from '../components/inbox/BulkActionBar'
@@ -39,6 +39,8 @@ export function InboxPage() {
   const [selectedIndex, setSelectedIndex] = useState<number>(-1)
   const [selectedIds, setSelectedIds] = useState<number[]>([])
   const [saveModalFilters, setSaveModalFilters] = useState<ViewFilters | null>(null)
+  // Order while searching; not part of the filters, so it never ends up in a saved view.
+  const [searchSort, setSearchSort] = useState<TicketSort>('relevance')
 
   // Reset offset whenever the active view changes (switching views via sidebar)
   useEffect(() => {
@@ -60,8 +62,9 @@ export function InboxPage() {
       if (queue === 'mine' && me) qf.assigned_to_user_id = me.id
       else if (queue === 'unassigned') qf.unassigned = true
     }
-    return { ...effectiveFilters, ...qf, limit: PAGE_SIZE }
-  }, [effectiveFilters, queue, me, activeView])
+    const sort = effectiveFilters.search ? searchSort : undefined
+    return { ...effectiveFilters, ...qf, sort, limit: PAGE_SIZE }
+  }, [effectiveFilters, queue, me, activeView, searchSort])
 
   const { data: ticketsData } = useTickets(combinedFilters)
   const tickets = ticketsData?.items ?? []
@@ -168,7 +171,12 @@ export function InboxPage() {
             </div>
           )}
 
-          <FilterBar filters={activeView ? effectiveFilters : filters} onChange={handleFilterChange} />
+          <FilterBar
+            filters={activeView ? effectiveFilters : filters}
+            onChange={handleFilterChange}
+            sort={searchSort}
+            onSortChange={setSearchSort}
+          />
 
           {/* Save as view button — shown when there are active filters */}
           {hasFilters && !activeView && (

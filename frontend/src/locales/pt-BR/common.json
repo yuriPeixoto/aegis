@@ -117,7 +117,17 @@
     "restricted": "Acesso restrito a usuários autorizados"
   },
   "inbox": {
-    "searchPlaceholder": "Buscar por assunto ou ID...",
+    "searchPlaceholder": "Buscar por texto ou referência...",
+    "sort": {
+      "label": "Ordenar",
+      "relevance": "Relevância",
+      "queue": "Fila"
+    },
+    "searchMatch": {
+      "description": "descrição",
+      "message": "mensagem",
+      "internal_note": "nota interna"
+    },
     "allSources": "Todas as fontes",
     "activeStatuses": "Em aberto",
     "allStatuses": "Todos os status",

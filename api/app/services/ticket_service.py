@@ -1,23 +1,27 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import case, func, select
+from sqlalchemy import ColumnElement, case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.source import Source  # noqa: F401 — loaded via selectinload
-from app.models.tag import Tag
+from app.models.tag import Tag, ticket_tags
 from app.models.ticket import Ticket
 from app.models.ticket_event import TicketEvent  # active — needed to create status_changed events
 from app.models.ticket_message import TicketMessage
 from app.models.user import User  # noqa: F401 — loaded via selectinload
 from app.services.notification_service import NotificationService
 from app.services.sla_service import SlaService
+from app.services.ticket_search import TicketSearch
 
 _LOCAL_TZ = ZoneInfo("America/Cuiaba")
+# "relevance" orders a search by TicketSearch.rank; without a search it is "default"
+# (open before closed, then priority, then newest).
+TicketSort = Literal["default", "relevance"]
 # external_id of tickets opened inside Aegis (no counterpart in the source system).
 INTERNAL_EXTERNAL_ID_PREFIX = "AEGIS-"
 
@@ -55,9 +59,11 @@ class TicketService:
         resolved_before: datetime | None = None,
         tag_ids: list[int] | None = None,
         ticket_ids: list[int] | None = None,
+        sort: TicketSort = "default",
         limit: int = 50,
         offset: int = 0,
     ) -> tuple[list[Ticket], int, dict[int, datetime | None]]:
+        ticket_search = TicketSearch.parse(search)
         query = (
             select(Ticket)
             .join(Source, Ticket.source_id == Source.id)
@@ -72,9 +78,13 @@ class TicketService:
             query = query.where(Ticket.id.in_(ticket_ids))
         else:
             if tag_ids:
-                # Filter tickets that have ANY of the specified tags.
-                # (AND logic would need multiple joins or a subquery with count.)
-                query = query.join(Ticket.tags).where(Tag.id.in_(tag_ids))
+                # Tickets with ANY of the tags. A subquery, not a join: a ticket with
+                # two of the tags must still come back (and count) once.
+                query = query.where(
+                    Ticket.id.in_(
+                        select(ticket_tags.c.ticket_id).where(ticket_tags.c.tag_id.in_(tag_ids))
+                    )
+                )
 
             if source_id is not None:
                 query = query.where(Ticket.source_id == source_id)
@@ -90,11 +100,8 @@ class TicketService:
                 query = query.where(Ticket.assigned_to_user_id.is_(None))
             elif assigned_to_user_id is not None:
                 query = query.where(Ticket.assigned_to_user_id == assigned_to_user_id)
-            if search is not None:
-                term = f"%{search}%"
-                from sqlalchemy import or_
-
-                query = query.where(or_(Ticket.subject.ilike(term), Ticket.external_id.ilike(term)))
+            if ticket_search is not None:
+                query = query.where(ticket_search.condition())
             if created_after is not None:
                 query = query.where(Ticket.first_ingested_at >= created_after)
             if created_before is not None:
@@ -119,6 +126,12 @@ class TicketService:
             (Ticket.priority == "low", 4),
             else_=5,
         )
+        order_by: tuple[ColumnElement[Any], ...]
+        # A fixed ticket list ignores the search, so it ignores its order too.
+        if sort == "relevance" and ticket_search is not None and ticket_ids is None:
+            order_by = (ticket_search.rank().desc(), Ticket.first_ingested_at.desc())
+        else:
+            order_by = (_terminal_rank, _priority_rank, Ticket.first_ingested_at.desc())
         result = await self._db.execute(
             query.options(
                 selectinload(Ticket.source),
@@ -126,7 +139,7 @@ class TicketService:
                 selectinload(Ticket.tags),
                 selectinload(Ticket.checklist_items),
             )
-            .order_by(_terminal_rank, _priority_rank, Ticket.first_ingested_at.desc())
+            .order_by(*order_by)
             .limit(limit)
             .offset(offset)
         )

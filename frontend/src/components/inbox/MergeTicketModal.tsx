@@ -14,7 +14,7 @@ export function MergeTicketModal({ sourceTicket, onClose, onMerged }: MergeTicke
   const [selected, setSelected] = useState<Ticket | null>(null)
   const [confirmed, setConfirmed] = useState(false)
 
-  const { data } = useTickets({ search: search || undefined, limit: 8 })
+  const { data } = useTickets({ search: search || undefined, sort: 'relevance', limit: 8 })
   const candidates = (data?.items ?? []).filter(
     (t) => t.id !== sourceTicket.id && t.status !== 'merged',
   )

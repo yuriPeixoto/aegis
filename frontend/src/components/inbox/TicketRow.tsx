@@ -6,6 +6,7 @@ import { PriorityBadge } from './PriorityBadge'
 import { TypeBadge } from './TypeBadge'
 import { SlaBadge } from './SlaBadge'
 import TagBadge from './TagBadge'
+import { HighlightedText, SearchMatchLine } from './SearchSnippet'
 
 interface TicketRowProps {
   ticket: Ticket
@@ -103,9 +104,15 @@ export function TicketRow({
           />
         )}
         <p className="text-[15px] font-medium leading-snug line-clamp-1 text-slate-200 group-hover:text-white flex-1">
-          {ticket.subject}
+          {ticket.search_match?.field === 'subject' && ticket.search_match.snippet.length > 0 ? (
+            <HighlightedText segments={ticket.search_match.snippet} />
+          ) : (
+            ticket.subject
+          )}
         </p>
       </div>
+
+      {ticket.search_match && <SearchMatchLine match={ticket.search_match} />}
 
       {/* Tags row */}
       {ticket.tags.length > 0 && (

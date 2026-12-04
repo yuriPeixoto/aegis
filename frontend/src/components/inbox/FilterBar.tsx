@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Search, X } from 'lucide-react'
-import type { TicketFilters } from '../../types/ticket'
+import type { TicketFilters, TicketSort } from '../../types/ticket'
 import { useSources } from '../../hooks/useTickets'
 import { useTags } from '../../hooks/useTags'
 import { FilterSelect } from './FilterSelect'
@@ -10,9 +10,17 @@ import { Avatar } from '../common/Avatar'
 interface FilterBarProps {
   filters: TicketFilters
   onChange: (filters: TicketFilters) => void
+  // Order of a search: shown only while there is a search term.
+  sort: TicketSort
+  onSortChange: (sort: TicketSort) => void
 }
 
-export function FilterBar({ filters, onChange }: FilterBarProps) {
+const SORT_OPTIONS: { value: TicketSort; label: string }[] = [
+  { value: 'relevance', label: 'inbox.sort.relevance' },
+  { value: 'default', label: 'inbox.sort.queue' },
+]
+
+export function FilterBar({ filters, onChange, sort, onSortChange }: FilterBarProps) {
   const { t } = useTranslation()
   const { data: sources } = useSources()
   const { tags } = useTags()
@@ -79,6 +87,26 @@ export function FilterBar({ filters, onChange }: FilterBarProps) {
           </button>
         )}
       </div>
+
+      {filters.search && (
+        <div className="flex items-center gap-0.5 bg-white/5 border border-brand-border rounded-lg p-[3px] text-xs">
+          <span className="text-slate-500 pl-2 pr-1.5">{t('inbox.sort.label')}</span>
+          {SORT_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={sort === option.value}
+              onClick={() => onSortChange(option.value)}
+              className={`px-2.5 py-[5px] rounded-md transition-colors cursor-pointer
+                ${sort === option.value
+                  ? 'bg-brand-purple/25 text-white ring-1 ring-inset ring-brand-purple/50'
+                  : 'text-slate-400 hover:text-slate-200'}`}
+            >
+              {t(option.label)}
+            </button>
+          ))}
+        </div>
+      )}
 
       <FilterSelect
         value={filters.source_id?.toString()}

@@ -117,7 +117,17 @@
     "restricted": "Access restricted to authorized users"
   },
   "inbox": {
-    "searchPlaceholder": "Search by subject or ID...",
+    "searchPlaceholder": "Search by text or reference...",
+    "sort": {
+      "label": "Sort",
+      "relevance": "Relevance",
+      "queue": "Queue"
+    },
+    "searchMatch": {
+      "description": "description",
+      "message": "message",
+      "internal_note": "internal note"
+    },
     "allSources": "All sources",
     "activeStatuses": "In progress (all)",
     "allStatuses": "All statuses",
