@@ -81,7 +81,7 @@ Após salvar, reinicie o Claude Code. O servidor aparecerá como ferramenta disp
 
 | Ferramenta | Descrição |
 |---|---|
-| `list_tickets` | Lista tickets com filtros (status, prioridade, busca) |
+| `list_tickets` | Lista tickets com filtros (status, prioridade, tags, busca) |
 | `get_ticket` | Detalhe completo: info + conversa + notas internas |
 | `add_note` | Adiciona nota interna a um ticket |
 | `update_status` | Altera o status do ticket |

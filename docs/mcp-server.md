@@ -20,10 +20,27 @@ Lista tickets com filtros opcionais.
 |---|---|---|---|
 | `status` | string | `open`, `in_progress`, `resolved`, `closed` | Filtra por status |
 | `priority` | string | `low`, `medium`, `high`, `urgent` | Filtra por prioridade |
-| `search` | string | qualquer texto | Busca no assunto e descrição |
+| `search` | string | qualquer texto | Busca no assunto, descrição e mensagens (ver abaixo) |
+| `tags` | array de string | nomes de tag | Tickets com **qualquer** uma das tags; sem diferenciar maiúsculas |
 | `active_only` | boolean | `true` / `false` | Apenas tickets abertos ou em andamento |
 | `unassigned` | boolean | `true` / `false` | Apenas tickets sem responsável |
-| `limit` | integer | 1–50 (padrão: 20) | Quantidade máxima de resultados |
+| `mine` | boolean | `true` / `false` | Apenas os seus tickets |
+| `assigned_to_user_id` | integer | ID do usuário | Tickets de um responsável (ignorado com `mine`) |
+| `limit` | integer | 1–100 (padrão: 20) | Quantidade máxima de resultados |
+| `offset` | integer | ≥ 0 (padrão: 0) | Pula os N primeiros, para paginar |
+
+**Tags.** Os nomes viram `tag_ids` pelo `GET /tags`. Um nome que não existe devolve a lista de tags
+cadastradas, sem buscar nada. É o jeito de listar os tickets de um projeto (`tags: ["Aegis"]`).
+
+**Busca** ([ADR-015](adr/015-postgres-ticket-search.md)):
+- não diferencia acento nem maiúsculas: "manutencao" acha "Manutenção" e "manutençao";
+- olha assunto, descrição e mensagens, inclusive notas internas; cada palavra vale como prefixo
+  ("manut" acha "manutenção"), e o plural de palavras em -ão/-ção também casa;
+- tolera erro de digitação no assunto ("abastecimeto");
+- um termo com cara de referência (`SUP-2026-0012`, `AEGIS-`) busca só na referência; uma palavra como
+  "aegis" **não** casa a referência `AEGIS-…`; um número também casa o ID do ticket;
+- com busca, o resultado vem por relevância, e cada ticket em que o termo não está no assunto ganha a
+  linha `Encontrado em (descrição | mensagem | nota interna): …` com o trecho (o termo entre «»).
 
 **Exemplos de uso:**
 
@@ -32,6 +49,7 @@ Lista tickets com filtros opcionais.
 "Me mostra os tickets urgentes não atribuídos"
 "Tem algum ticket relacionado a login?"
 "Liste os 5 tickets de maior prioridade em andamento"
+"Quais tickets da tag Aegis estão abertos?"
 ```
 
 ---

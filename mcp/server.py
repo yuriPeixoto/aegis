@@ -107,6 +107,14 @@ async def _my_user_id() -> int:
     return _MY_USER_ID
 
 
+async def _tag_ids_by_name(names: list[str]) -> tuple[list[int], list[str]]:
+    """Tag names (case-insensitive) → ids, plus the names that matched no tag."""
+    by_name = {tag["name"].casefold(): tag["id"] for tag in await _get("/tags")}
+    ids = [by_name[name.casefold()] for name in names if name.casefold() in by_name]
+    unknown = [name for name in names if name.casefold() not in by_name]
+    return ids, unknown
+
+
 async def _resolve_token() -> str:
     env_token = os.environ.get("AEGIS_TOKEN")
     if env_token:
@@ -146,6 +154,24 @@ def _fmt_ticket(t: dict) -> str:
         Tags: {tags}
         SLA vence em: {sla}
     """).strip()
+
+
+_MATCH_FIELD_LABELS = {
+    "description": "descrição",
+    "message": "mensagem",
+    "internal_note": "nota interna",
+}
+
+
+def _fmt_search_match(match: dict | None) -> str:
+    """Where a search term was found, when not in the subject: '«term»' marks the match."""
+    if not match or match["field"] not in _MATCH_FIELD_LABELS or not match["snippet"]:
+        return ""
+    excerpt = "".join(
+        f"«{segment['text']}»" if segment["match"] else segment["text"]
+        for segment in match["snippet"]
+    )
+    return f"\nEncontrado em ({_MATCH_FIELD_LABELS[match['field']]}): {excerpt.strip()}"
 
 
 def _fmt_message(m: dict) -> str:
@@ -239,7 +265,8 @@ async def _list_tools() -> list[types.Tool]:
             name="list_tickets",
             description=(
                 "Lista tickets do Aegis com filtros opcionais. "
-                "Use para ver tickets abertos, atribuídos a alguém, por status, prioridade ou busca textual. "
+                "Use para ver tickets abertos, atribuídos a alguém, por status, prioridade, tag "
+                "(ex: os tickets de um projeto) ou busca textual. "
                 "Pra ver só a sua fila (o caso mais comum), use mine=true — evita puxar chamados de "
                 "colegas por padrão. Use assigned_to_user_id quando precisar olhar o ticket de um "
                 "colega pra dar uma mão. Combine limit+offset pra paginar além do primeiro lote."
@@ -257,7 +284,22 @@ async def _list_tools() -> list[types.Tool]:
                     },
                     "search": {
                         "type": "string",
-                        "description": "Busca textual no assunto e descrição",
+                        "description": (
+                            "Busca no assunto, descrição e mensagens (inclusive notas internas), "
+                            "sem diferenciar acento e tolerando erro de digitação no assunto. "
+                            "Resultados por relevância. Um termo com cara de referência "
+                            "(SUP-2026-0012, AEGIS-…, 'AEGIS-') busca só na referência; um número "
+                            "também casa o ID do ticket. Uma palavra como 'aegis' NÃO casa a "
+                            "referência AEGIS-…: para os tickets de um projeto, use tags."
+                        ),
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": (
+                            "Nomes de tag (ex: ['Aegis']): traz os tickets com QUALQUER uma delas. "
+                            "Sem diferenciar maiúsculas. Use list_tags para ver os nomes."
+                        ),
                     },
                     "active_only": {
                         "type": "boolean",
@@ -618,6 +660,14 @@ async def _dispatch(name: str, args: dict) -> str:
         for key in ("status", "priority", "search", "active_only", "unassigned"):
             if args.get(key) is not None:
                 params[key] = args[key]
+        if args.get("search"):
+            params["sort"] = "relevance"
+        if args.get("tags"):
+            tag_ids, unknown = await _tag_ids_by_name(args["tags"])
+            if unknown:
+                known = ", ".join(sorted(t["name"] for t in await _get("/tags")))
+                return f"Tag(s) não encontrada(s): {', '.join(unknown)}. Tags existentes: {known}."
+            params["tag_ids"] = tag_ids
         if args.get("mine"):
             params["assigned_to_user_id"] = await _my_user_id()
         elif args.get("assigned_to_user_id") is not None:
@@ -638,7 +688,7 @@ async def _dispatch(name: str, args: dict) -> str:
                  + (f" (use offset={shown_to} pra ver os próximos)" if shown_to < total else "")
                  + ":\n"]
         for t in items:
-            lines.append(_fmt_ticket(t))
+            lines.append(_fmt_ticket(t) + _fmt_search_match(t.get("search_match")))
             lines.append("")
         return "\n".join(lines).strip()
 
