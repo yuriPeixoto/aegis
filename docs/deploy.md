@@ -189,10 +189,12 @@ Desde a 1.11.0 (ADR-014), um segundo processo, `python -m app.worker`, roda ao l
 
 | Job | Quando | O quê |
 |-----|--------|-------|
-| `escalation` | a cada 30 min | Avalia as regras de escalação |
+| `escalation` | a cada 30 min | Avalia as regras de escalação: um aviso por estado do ticket ([sla.md](sla.md#escalation)) |
+| `sla_breach` | a cada 5 min | Registra em `sla_events` os prazos de SLA e de primeira resposta que passaram |
 | `auto_close` | todo dia às 02:00 | Avisa e fecha tickets em `pending_closure` sem atividade (se ligado em Configurações) |
 | `cleanup` | todo dia às 03:00 | Apaga da outbox o que foi entregue há 30 dias, as desistências e os `job_runs` com mais de 90, e os `alert_events` (idempotência dos alertas) com mais de 90 dias |
 | `calendar_reminders` | todo dia às 08:00 | Lembretes de plantão e treinamento do dia seguinte |
+| `stalled_digest` | segunda às 08:00 | Resumo semanal dos tickets parados no sino de quem as regras avisam |
 
 Os horários seguem `AEGIS_SCHEDULER_TIMEZONE` (padrão `America/Cuiaba`). Um job atrasado (worker parado na hora)
 roda assim que o worker volta; um restart não repete o que já rodou. Não há cron nem usuário de serviço.
