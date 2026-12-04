@@ -28,6 +28,7 @@ export function TicketPicker({ currentUserId, selected, onSelect, disabled, t }:
 
   const { data } = useTickets({
     search: debouncedQuery || undefined,
+    sort: 'relevance',
     assigned_to_user_id: currentUserId,
     active_only: true,
     limit: 10,

@@ -46,6 +46,21 @@ export interface ChecklistProgress {
   total: number
 }
 
+export interface SnippetSegment {
+  text: string
+  match: boolean
+}
+
+export type SearchMatchField = 'subject' | 'description' | 'message' | 'internal_note' | 'reference'
+
+export interface SearchMatch {
+  field: SearchMatchField
+  // Highlighted subject when field is 'subject'; an excerpt for description and messages.
+  snippet: SnippetSegment[]
+}
+
+export type TicketSort = 'default' | 'relevance'
+
 export interface Ticket {
   id: number
   source_id: number
@@ -77,6 +92,8 @@ export interface Ticket {
   deployment_scheduled_at: string | null
   pr_number: string | null
   checklist_progress: ChecklistProgress | null
+  // Only in a list with a search term: where the term was found in this ticket.
+  search_match?: SearchMatch | null
 }
 
 export interface TicketDetail extends Ticket {
@@ -145,6 +162,8 @@ export interface TicketFilters {
   unassigned?: boolean
   tag_ids?: number[]
   ticket_ids?: number[]
+  // 'relevance' only changes the order while there is a search term.
+  sort?: TicketSort
   limit?: number
   offset?: number
 }
