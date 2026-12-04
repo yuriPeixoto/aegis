@@ -18,6 +18,7 @@ from app.schemas.ticket import (
     BulkUpdateTicketsRequest,
     MergeTicketRequest,
     OverrideSlaRequest,
+    SearchMatchResponse,
     TicketDetailResponse,
     TicketEventResponse,
     TicketListResponse,
@@ -29,7 +30,9 @@ from app.schemas.ticket import (
 )
 from app.services.attachment_service import AttachmentService
 from app.services.outbox_service import enqueue_webhook
-from app.services.ticket_service import TicketService
+from app.services.ticket_search import TicketSearch
+from app.services.ticket_search_match import describe_matches
+from app.services.ticket_service import TicketService, TicketSort
 
 router = APIRouter(prefix="/v1/tickets", tags=["tickets"])
 
@@ -108,6 +111,7 @@ async def list_tickets(
     resolved_before: datetime | None = Query(None),
     tag_ids: list[int] | None = Query(None),
     ticket_ids: list[int] | None = Query(None),
+    sort: TicketSort = Query("default"),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
 ) -> TicketListResponse:
@@ -126,8 +130,15 @@ async def list_tickets(
         resolved_before=resolved_before,
         tag_ids=tag_ids,
         ticket_ids=ticket_ids,
+        sort=sort,
         limit=limit,
         offset=offset,
+    )
+    ticket_search = TicketSearch.parse(search)
+    matches = (
+        await describe_matches(db, ticket_search, [t.id for t in tickets])
+        if ticket_search is not None and ticket_ids is None
+        else {}
     )
 
     items = []
@@ -157,6 +168,9 @@ async def list_tickets(
                 occurrence_count=t.occurrence_count,
                 last_occurrence_at=t.last_occurrence_at,
                 checklist_progress=_checklist_progress(t),
+                search_match=(
+                    SearchMatchResponse.model_validate(matches[t.id]) if t.id in matches else None
+                ),
             )
         )
 

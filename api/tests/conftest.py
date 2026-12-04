@@ -12,6 +12,7 @@ from sqlalchemy.pool import NullPool
 
 import app.models  # noqa: F401 — registers all models on Base.metadata
 from app.core.database import Base, get_db
+from app.core.search_schema import EXTENSIONS_DDL, SEARCH_OBJECTS_DDL
 from app.main import app
 from app.services.user_service import UserService
 
@@ -55,6 +56,10 @@ _TestSession = async_sessionmaker(
 @pytest.fixture(scope="session", autouse=True)
 async def _create_schema() -> None:
     async with _test_engine.begin() as conn:
+        # Search extensions, text search configuration and f_unaccent (migration 049)
+        # must exist before the generated columns and indexes that use them.
+        for statement in (*EXTENSIONS_DDL, *SEARCH_OBJECTS_DDL):
+            await conn.execute(text(statement))
         await conn.run_sync(Base.metadata.create_all)
     yield
     async with _test_engine.begin() as conn:

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, computed_field
 
@@ -23,6 +23,24 @@ class TicketEventResponse(BaseModel):
 class AssigneeResponse(BaseModel):
     id: int
     name: str
+
+    model_config = {"from_attributes": True}
+
+
+class SnippetSegmentResponse(BaseModel):
+    text: str
+    match: bool
+
+    model_config = {"from_attributes": True}
+
+
+class SearchMatchResponse(BaseModel):
+    """Where the search term was found. ``snippet`` is the highlighted subject when
+    ``field`` is "subject", an excerpt for description and messages, empty for a
+    reference."""
+
+    field: Literal["subject", "description", "message", "internal_note", "reference"]
+    snippet: list[SnippetSegmentResponse]
 
     model_config = {"from_attributes": True}
 
@@ -64,6 +82,8 @@ class TicketResponse(BaseModel):
     deployment_scheduled_at: datetime | None = None
     pr_number: str | None = None
     checklist_progress: ChecklistProgress | None = None
+    # Only in a list with a search term: where it was found in this ticket.
+    search_match: SearchMatchResponse | None = None
 
     @computed_field  # type: ignore[prop-decorator]
     @property
