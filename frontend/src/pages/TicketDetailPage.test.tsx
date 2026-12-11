@@ -88,4 +88,71 @@ describe('TicketDetailPage', () => {
     await vi.waitFor(() => expect(markedRead).toBe(true))
     expect(localStorage.getItem('ticket-viewed-42')).not.toBeNull()
   })
+
+  it('a ticket that does not exist says so and leads back to the inbox', async () => {
+    let ticketRequests = 0
+    let messageRequests = 0
+    server.use(
+      http.get('/v1/tickets/99999', () => {
+        ticketRequests += 1
+        return HttpResponse.json({ detail: 'Ticket not found' }, { status: 404 })
+      }),
+      http.get('/v1/tickets/99999/messages', () => {
+        messageRequests += 1
+        return HttpResponse.json({ detail: 'Ticket not found' }, { status: 404 })
+      }),
+      http.post('/v1/me/notifications/read-ticket/99999', () => new HttpResponse(null, { status: 404 })),
+    )
+
+    const { router, user } = renderApp('/tickets/99999')
+
+    expect(
+      await screen.findByText(t('inbox.detail.notFound.title', { ref: '99999' })),
+    ).toBeInTheDocument()
+    expect(ticketRequests).toBe(1)
+    expect(messageRequests).toBeLessThanOrEqual(1)
+
+    await user.click(screen.getByRole('button', { name: t('inbox.detail.goToInbox') }))
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe('/'))
+  })
+
+  it('an address that is not a ticket number is not found, without asking the API', async () => {
+    let apiCalls = 0
+    server.use(
+      http.all('/v1/tickets/abc*', () => {
+        apiCalls += 1
+        return HttpResponse.json({}, { status: 422 })
+      }),
+      http.post('/v1/me/notifications/read-ticket/*', () => {
+        apiCalls += 1
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+
+    renderApp('/tickets/abc')
+
+    expect(await screen.findByText(t('inbox.detail.notFound.title', { ref: 'abc' }))).toBeInTheDocument()
+    expect(apiCalls).toBe(0)
+  })
+
+  it('a server error offers to try again, and trying again shows the ticket', async () => {
+    let failing = true
+    server.use(
+      http.get('/v1/tickets/42', () =>
+        failing
+          ? HttpResponse.json({ detail: 'boom' }, { status: 500 })
+          : HttpResponse.json(makeTicketDetail()),
+      ),
+    )
+
+    const { user } = renderApp('/tickets/42')
+
+    const retry = await screen.findByRole('button', { name: t('inbox.detail.loadError.retry') })
+    expect(screen.getByText(t('inbox.detail.loadError.title'))).toBeInTheDocument()
+
+    failing = false
+    await user.click(retry)
+
+    expect(await screen.findByText('Report export fails')).toBeInTheDocument()
+  })
 })

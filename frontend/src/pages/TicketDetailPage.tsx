@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import type { TicketMessage } from '../types/ticket'
 import {
+  isNotFoundError,
   useTicket,
   useUpdateTicketStatus,
   useAssignTicket,
@@ -30,6 +31,7 @@ import { PriorityBadge } from '../components/inbox/PriorityBadge'
 import { TypeBadge } from '../components/inbox/TypeBadge'
 import { SlaBadge } from '../components/inbox/SlaBadge'
 import { AttachmentsPanel } from '../components/inbox/AttachmentsPanel'
+import { TicketUnavailable } from '../components/inbox/TicketUnavailable'
 import { ChecklistPanel } from '../components/inbox/ChecklistPanel'
 import { MergeTicketModal } from '../components/inbox/MergeTicketModal'
 import TagSelector from '../components/inbox/TagSelector'
@@ -337,6 +339,7 @@ function DeploymentModal({
 export function TicketDetailPage() {
   const { id } = useParams<{ id: string }>()
   const ticketId = Number(id)
+  const isValidTicketId = Number.isInteger(ticketId) && ticketId > 0
   const navigate = useNavigate()
   const { t, i18n } = useTranslation()
   const locale = i18n.language
@@ -344,14 +347,21 @@ export function TicketDetailPage() {
   const { data: me } = useMe()
   const isAdmin = me?.role === 'admin'
 
-  const { data: ticket, isLoading } = useTicket(ticketId)
+  const {
+    data: ticket,
+    isLoading,
+    error: ticketError,
+    refetch: refetchTicket,
+    isFetching: ticketFetching,
+  } = useTicket(isValidTicketId ? ticketId : null)
+  const ticketNotFound = !isValidTicketId || isNotFoundError(ticketError)
   const updateStatus = useUpdateTicketStatus(ticketId)
   const assignTicket = useAssignTicket(ticketId)
   const updatePriority = useUpdatePriority(ticketId)
   const updateType = useUpdateType(ticketId)
   const overrideSla = useOverrideSla(ticketId)
   const { data: users = [] } = useUsers()
-  const { data: messages = [] } = useMessages(ticketId)
+  const { data: messages = [] } = useMessages(ticketId, { enabled: isValidTicketId && !ticketNotFound })
   const { mutate: sendMessage, isPending: sendPending } = useSendMessage(ticketId)
   const { data: canned = [] } = useCannedResponses()
   const applyCanned = useApplyCannedResponse()
@@ -387,10 +397,11 @@ export function TicketDetailPage() {
 
   // Mark ticket as viewed so the unread dot clears and notifications stop for this ticket
   useEffect(() => {
+    if (!isValidTicketId) return
     markTicketAsViewed(ticketId)
     markTicketRead.mutate(ticketId)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- markTicketRead.mutate is stable (TanStack Query); including the mutation object itself would re-run this on every unrelated state change (isPending, etc.)
-  }, [ticketId])
+  }, [ticketId, isValidTicketId])
 
   // Tracks which ticket we've already auto-scrolled, so re-opening a ticket jumps
   // straight to the bottom (no animation) while a live new message still scrolls smoothly.
@@ -458,6 +469,16 @@ export function TicketDetailPage() {
       e.preventDefault()
       handleSend(e as unknown as React.FormEvent)
     }
+  }
+
+  if (!ticket && ticketNotFound) {
+    return <TicketUnavailable reason="not-found" ticketRef={id ?? ''} />
+  }
+
+  if (!ticket && ticketError) {
+    return (
+      <TicketUnavailable reason="load-error" onRetry={() => void refetchTicket()} retrying={ticketFetching} />
+    )
   }
 
   if (isLoading || !ticket) {
