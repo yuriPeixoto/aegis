@@ -1,4 +1,4 @@
-import { NavLink, Outlet, Navigate, useLocation } from 'react-router-dom'
+import { NavLink, Outlet, Navigate, useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Users, Building2, Blocks, Plug, Clock, Trash2, MessageSquare, Tag as TagIcon, AlertTriangle, Bell } from 'lucide-react'
 import { useMe } from '../../hooks/useAuth'

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, NavLink, useSearchParams } from 'react-router-dom'
+import { useNavigate, NavLink, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Inbox, LayoutDashboard, Settings, Zap, MessageSquarePlus, Keyboard, Trash2, CalendarDays, Bell, Info, GraduationCap } from 'lucide-react'
 import { useMe } from '../../hooks/useAuth'

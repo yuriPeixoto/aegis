@@ -1,4 +1,4 @@
-import { NavLink, Outlet, Navigate, useLocation } from 'react-router-dom'
+import { NavLink, Outlet, Navigate, useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { LayoutDashboard, MonitorCheck, BarChart2, Users } from 'lucide-react'
 import { useMe } from '../../hooks/useAuth'

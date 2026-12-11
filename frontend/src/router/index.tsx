@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom'
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 import { AppShell } from '../components/layout/AppShell'
 import { LoginPage } from '../pages/LoginPage'
 import { InboxPage } from '../pages/InboxPage'
@@ -122,15 +122,4 @@ export const routes: RouteObject[] = [
   },
 ]
 
-// React Router v7 behaviour, ahead of the upgrade (#1989)
-export const routerFuture = {
-  v7_fetcherPersist: true,
-  v7_normalizeFormMethod: true,
-  v7_partialHydration: true,
-  v7_relativeSplatPath: true,
-  v7_skipActionErrorRevalidation: true,
-} as const
-
-export const routerProviderFuture = { v7_startTransition: true } as const
-
-export const router = createBrowserRouter(routes, { future: routerFuture })
+export const router = createBrowserRouter(routes)
