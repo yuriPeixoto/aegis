@@ -122,4 +122,15 @@ export const routes: RouteObject[] = [
   },
 ]
 
-export const router = createBrowserRouter(routes)
+// React Router v7 behaviour, ahead of the upgrade (#1989)
+export const routerFuture = {
+  v7_fetcherPersist: true,
+  v7_normalizeFormMethod: true,
+  v7_partialHydration: true,
+  v7_relativeSplatPath: true,
+  v7_skipActionErrorRevalidation: true,
+} as const
+
+export const routerProviderFuture = { v7_startTransition: true } as const
+
+export const router = createBrowserRouter(routes, { future: routerFuture })

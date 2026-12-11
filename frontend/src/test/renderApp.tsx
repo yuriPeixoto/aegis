@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import type { ReactElement } from 'react'
-import { routes } from '../router'
+import { routerFuture, routerProviderFuture, routes } from '../router'
 import { LanguageProvider } from '../contexts/LanguageContext'
 import { TOKEN_STORAGE_KEY } from '../lib/session'
 
@@ -21,12 +21,12 @@ function makeQueryClient(): QueryClient {
 
 /** The whole app (real routes, real hooks) at `path`, with the API answered by MSW. */
 export function renderApp(path: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] })
+  const router = createMemoryRouter(routes, { initialEntries: [path], future: routerFuture })
   const user = userEvent.setup()
   const view = render(
     <QueryClientProvider client={makeQueryClient()}>
       <LanguageProvider>
-        <RouterProvider router={router} />
+        <RouterProvider router={router} future={routerProviderFuture} />
       </LanguageProvider>
     </QueryClientProvider>,
   )
@@ -35,12 +35,12 @@ export function renderApp(path: string) {
 
 /** One component with the providers it needs (query client, router, i18n). */
 export function renderWithProviders(ui: ReactElement, path = '/') {
-  const router = createMemoryRouter([{ path: '*', element: ui }], { initialEntries: [path] })
+  const router = createMemoryRouter([{ path: '*', element: ui }], { initialEntries: [path], future: routerFuture })
   const user = userEvent.setup()
   const view = render(
     <QueryClientProvider client={makeQueryClient()}>
       <LanguageProvider>
-        <RouterProvider router={router} />
+        <RouterProvider router={router} future={routerProviderFuture} />
       </LanguageProvider>
     </QueryClientProvider>,
   )
