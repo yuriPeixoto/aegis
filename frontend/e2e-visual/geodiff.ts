@@ -2,7 +2,9 @@
 //   node e2e-visual/geodiff.ts <before-dir> <after-dir> [--per-screen N]
 // Reports box changes of 0.5px or more and computed-style changes. Colors are
 // compared in sRGB: within COLOR_TOLERANCE (0-255, per channel) they count as
-// equal, since oklch and hex round differently. Exits 1 when anything differs.
+// equal, since oklch and hex round differently. What is inside an <svg> (the
+// drawing of an icon) is left out; the svg element itself is compared.
+// Exits 1 when anything differs.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -111,7 +113,8 @@ function compareRow(before: Row, after: Row): string[] {
 
 function load(dir: string, file: string): Map<string, Row> {
   const rows = JSON.parse(readFileSync(join(dir, file), 'utf8')) as Row[]
-  return new Map(rows.map((row) => [row.path, row]))
+  const outsideIcons = rows.filter((row) => !/\/svg\[\d+\]\//.test(row.path))
+  return new Map(outsideIcons.map((row) => [row.path, row]))
 }
 
 const [beforeDir, afterDir] = process.argv.slice(2)
