@@ -2,6 +2,38 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.11.0] — 2026-12-11
+
+### Added
+- **Transactional outbox for outgoing webhooks** — webhooks to source systems are written to `outbox_events` in the transaction of the change and delivered by the new `aegis-worker` with retries (30 s, 2 min, 10 min, 30 min, then hourly), per-ticket order and a recorded reason when it gives up (24 h, or a 4xx other than 408/425/429). Every attempt is kept in `outbox_deliveries`. New headers `X-Aegis-Delivery` (event id; delivery is at least once) and `X-Aegis-Event`. Migration 046, ADR-014.
+- **`aegis-worker`** (`python -m app.worker`) — delivers the outbox and runs the periodic jobs: escalation (30 min), SLA breaches (5 min), auto-close (02:00), cleanup (03:00), calendar reminders (08:00) and the weekly stalled digest (Monday 08:00), in `AEGIS_SCHEDULER_TIMEZONE`. Each run holds an advisory lock and is recorded in `job_runs`, so a restart neither skips nor repeats a run. `run-once <job> [--dry-run]` runs one job by hand. Migration 047.
+- **Accent-insensitive ticket search** — PostgreSQL full text (`pt_unaccent`) plus trigrams over subject, description and messages: plural and singular, prefixes, typos; reference-looking terms (`SUP-…`, `AEGIS-…`) search the reference only, and a number also matches the ticket id. `sort=relevance` and a "found in" excerpt in the inbox, with a Relevance | Queue toggle. Migration 049 (needs the `unaccent` and `pg_trgm` extensions), ADR-015.
+- **SLA history** — `sla_events` records every transition of both clocks (started, paused, resumed, stopped with met, due overridden, breached), one breach per deadline. Migration 050, ADR-016.
+- **First response clock** — `first_response_at` on every client ticket (backfilled from the first public reply by a person) and an optional per-priority target, `sla_policies.first_response_hours`.
+- **Stalled tickets** — `GET /v1/escalation/stalled`, a `stalled` filter on the ticket list, the inbox at `/?stalled=1` with a stalled badge on each row, and a weekly digest notification for the people escalation rules warn.
+- **MCP** — `list_tickets` filters by tag names and by `stalled`, and orders searches by relevance.
+
+### Changed
+- **Escalation warns once per state** — a ticket that stays put gets one note (a new note with the reason, and a bell notification for the people it mentions) instead of a rewritten note every cooldown; its own notes are not activity; rules on SLA skip paused tickets; `no_update` rules leave internal tickets out (`escalation_rules.include_internal`). Rows from before the upgrade count as already warned. Migration 051.
+- **Auto-close redone** — inactivity counts from when the ticket entered its status (`tickets.status_changed_at`) or the last public message; a ticket is always warned before it is closed; the warning and the closing message reach the source; internal tickets are left out.
+- The manual "run now" routes for escalation and reminders go through the job runner and answer 409 while the worker runs the job.
+- The cleanup job forgets alert event ids after 90 days; models declare the indexes and types the migrations create (migration 048, `alembic check` in CI).
+
+### Fixed
+- Webhooks were lost on a timeout, a 5xx or a restart (the root of the status drift between Aegis and its sources).
+- Auto-close never ran: the cron called a route that did not exist.
+- A canned response sent `status_changed` twice; checklist snapshots reached the source one change behind; escalation priority bumps and reassignments did not reach the source.
+- The tag filter returned a ticket twice when two of its tags matched.
+
+### Removed
+- `scripts/run_auto_close.py` and `scripts/run_calendar_reminders.py` (the worker runs these jobs).
+
+### Deploy notes
+- Create the `unaccent` and `pg_trgm` extensions before `alembic upgrade head` (046 to 051, additive only; 049 rewrites `tickets` and `ticket_messages` under a lock for a few seconds).
+- New systemd unit `aegis-worker` (same venv, working directory and `.env` as the API); restart it with the API on every deploy. Remove the cron entries and the scheduler service user once `job_runs` shows the worker running.
+- Dry-run `auto_close` and `escalation` before starting the worker. The stalled digest fires on the worker's first start unless a run is already recorded.
+- No new `.env` key; the frontend ships with the API.
+
 ## [1.10.0] — 2026-12-04
 
 ### Added
