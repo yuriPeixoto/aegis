@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../lib/axios'
+import { LOGIN_PATH, clearToken, getToken, nextPathFromSearch, setToken } from '../lib/session'
 
 export interface User {
   id: number
@@ -33,13 +34,14 @@ export function useMe() {
       return data
     },
     retry: false,
-    enabled: !!localStorage.getItem('aegis_token'),
+    enabled: !!getToken(),
   })
 }
 
 export function useLogin() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const { search } = useLocation()
 
   return useMutation({
     mutationFn: async (credentials: LoginCredentials) => {
@@ -47,12 +49,12 @@ export function useLogin() {
       return data
     },
     onSuccess: (data) => {
-      localStorage.setItem('aegis_token', data.access_token)
+      setToken(data.access_token)
       queryClient.invalidateQueries({ queryKey: ['me'] })
       if (data.must_change_password) {
         navigate('/change-password')
       } else {
-        navigate('/')
+        navigate(nextPathFromSearch(search), { replace: true })
       }
     },
   })
@@ -91,8 +93,8 @@ export function useLogout() {
   const navigate = useNavigate()
 
   return () => {
-    localStorage.removeItem('aegis_token')
+    clearToken()
     queryClient.clear()
-    navigate('/login')
+    navigate(LOGIN_PATH)
   }
 }

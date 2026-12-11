@@ -46,10 +46,11 @@ export function LoginPage() {
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm text-slate-300 font-semibold mb-2">
+              <label htmlFor="login-email" className="block text-sm text-slate-300 font-semibold mb-2">
                 {t('login.emailLabel')}
               </label>
               <input
+                id="login-email"
                 type="email"
                 className="input"
                 placeholder={t('login.emailPlaceholder')}
@@ -61,10 +62,11 @@ export function LoginPage() {
             </div>
 
             <div>
-              <label className="block text-sm text-slate-300 font-semibold mb-2">
+              <label htmlFor="login-password" className="block text-sm text-slate-300 font-semibold mb-2">
                 {t('login.passwordLabel')}
               </label>
               <input
+                id="login-password"
                 type="password"
                 className="input"
                 placeholder={t('login.passwordPlaceholder')}

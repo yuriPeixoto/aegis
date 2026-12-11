@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Paperclip, Download, FileText, FileSpreadsheet, File, ImageIcon, Loader2, Lock } from 'lucide-react'
 import { useAttachments, useUploadAttachment } from '../../hooks/useTickets'
+import { authorizedFetch } from '../../lib/axios'
 import type { TicketAttachment } from '../../types/ticket'
 
 interface AttachmentsPanelProps {
@@ -23,10 +24,7 @@ function FileIcon({ contentType }: { contentType: string }) {
 }
 
 async function triggerDownload(attachment: TicketAttachment) {
-  const token = localStorage.getItem('aegis_token')
-  const response = await fetch(attachment.download_url, {
-    headers: { Authorization: `Bearer ${token ?? ''}` },
-  })
+  const response = await authorizedFetch(attachment.download_url)
   if (!response.ok) throw new Error(`Download failed: ${response.status}`)
   const blob = await response.blob()
   const url = URL.createObjectURL(blob)

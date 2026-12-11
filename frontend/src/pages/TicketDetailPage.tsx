@@ -18,6 +18,7 @@ import {
   useOverrideSla,
 } from '../hooks/useTickets'
 import { useMe } from '../hooks/useAuth'
+import { authorizedFetch } from '../lib/axios'
 import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut'
 import { useCannedResponses, useApplyCannedResponse } from '../hooks/useCannedResponses'
 import { toast } from 'sonner'
@@ -103,8 +104,7 @@ function SecureImage({ url, alt, className }: { url: string; alt: string; classN
 
   useEffect(() => {
     let objectUrl: string | null = null
-    const token = localStorage.getItem('aegis_token')
-    fetch(url, { headers: { Authorization: `Bearer ${token ?? ''}` } })
+    authorizedFetch(url)
       .then((res) => {
         if (!res.ok) throw new Error('Failed')
         return res.blob()
@@ -127,10 +127,7 @@ function SecureImage({ url, alt, className }: { url: string; alt: string; classN
 }
 
 async function triggerAttachmentDownload(att: { download_url: string; filename: string }) {
-  const token = localStorage.getItem('aegis_token')
-  const response = await fetch(att.download_url, {
-    headers: { Authorization: `Bearer ${token ?? ''}` },
-  })
+  const response = await authorizedFetch(att.download_url)
   if (!response.ok) throw new Error(`Download failed: ${response.status}`)
   const blob = await response.blob()
   const url = URL.createObjectURL(blob)
