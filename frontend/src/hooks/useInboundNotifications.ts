@@ -175,6 +175,5 @@ export function useInboundNotifications() {
     // ── Update refs ───────────────────────────────────────────────────────────
     prevInboundRef.current = currentInbound
     data.items.forEach((t) => knownIdsRef.current!.add(t.id))
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- openTicket is an Effect Event and must stay out of the deps; eslint-plugin-react-hooks 5 does not know useEffectEvent yet (v7 comes with the tooling upgrade)
   }, [data, me, t])
 }
