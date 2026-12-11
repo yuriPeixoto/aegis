@@ -97,9 +97,11 @@ cd api && MYPYPATH=. uv run mypy --config-file pyproject.toml app
 cd api && uv run pytest tests/
 cd api && uv run alembic check          # on a database migrated to head: models match the migrations
 cd frontend && npm run type-check && npm run lint && npm run build   # PowerShell, not Git Bash
+cd mcp && uv run mypy server.py tests && uv run pytest   # MCP server (SDK mcp 2.x)
 
 # After changing dependencies
 cd api && uv lock && uv export --no-dev --format requirements-txt --frozen -o requirements.txt
+cd mcp && uv lock && uv export --no-dev --format requirements-txt --frozen -o requirements.txt
 ```
 
 ## Versionamento

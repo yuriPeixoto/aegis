@@ -4,7 +4,7 @@ Servidor MCP que conecta Claude Code ao Aegis, permitindo consultar, criar e ger
 
 ## Pré-requisitos
 
-- Python 3.11+
+- Python 3.11+ (SDK `mcp` 2.x)
 - Aegis rodando localmente ou em produção
 - Claude Code CLI instalado
 
@@ -12,7 +12,22 @@ Servidor MCP que conecta Claude Code ao Aegis, permitindo consultar, criar e ger
 
 ```bash
 cd aegis/mcp
-pip install -r requirements.txt
+python -m venv .venv
+.venv/bin/pip install -r requirements.txt   # Windows: .venv\Scripts\pip
+```
+
+O `requirements.txt` é exportado do `uv.lock`, com hashes
+(`uv export --no-dev --format requirements-txt --frozen -o requirements.txt`). Com uv: `uv sync`.
+
+**Vindo do SDK 1.x (`mcp<2`):** o servidor usa a API do `mcp` 2.x. Num venv antigo, rode de novo
+`pip install -r requirements.txt` e reinicie o Claude Code; com o SDK antigo, o `server.py` falha ao importar.
+
+## Testes
+
+```bash
+cd aegis/mcp
+uv run pytest                      # protocolo em memória, sem a API do Aegis
+uv run mypy server.py tests
 ```
 
 ## Configuração

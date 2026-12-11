@@ -140,3 +140,33 @@ jobs:
           name: playwright-report
           path: frontend/playwright-report
           retention-days: 7
+
+  mcp:
+    name: MCP server — type-check, tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mcp
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2   # v10.3.3; no moving major tag upstream
+        with:
+          python-version: "3.14"
+          enable-cache: true
+          cache-dependency-glob: mcp/uv.lock
+
+      - name: Install dependencies (lock)
+        run: uv sync --locked
+
+      - name: requirements.txt matches uv.lock
+        run: |
+          uv export --no-dev --format requirements-txt --frozen -q -o requirements.txt
+          git diff --exit-code requirements.txt
+
+      - name: mypy
+        run: uv run --locked mypy server.py tests
+
+      - name: pytest
+        run: uv run --locked pytest -v
