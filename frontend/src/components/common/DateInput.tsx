@@ -102,7 +102,7 @@ export function DateInput({ value, min, max, onChange }: Props) {
       <button
         type="button"
         onClick={openCalendar}
-        className="bg-white/5 border border-brand-border rounded-lg px-2 py-1 text-xs text-slate-300 focus:outline-none focus:ring-1 focus:ring-violet-500 hover:border-slate-600 transition-colors min-w-[90px] text-left"
+        className="bg-white/5 border border-brand-border rounded-lg px-2 py-1 text-xs text-slate-300 focus:outline-hidden focus:ring-1 focus:ring-violet-500 hover:border-slate-600 transition-colors min-w-[90px] text-left"
       >
         {formatDisplay(value, locale)}
       </button>
@@ -114,7 +114,7 @@ export function DateInput({ value, min, max, onChange }: Props) {
             <button
               type="button"
               onClick={prevMonth}
-              className="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-slate-200 transition-colors"
+              className="p-1 rounded-sm hover:bg-white/10 text-slate-400 hover:text-slate-200 transition-colors"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
@@ -124,7 +124,7 @@ export function DateInput({ value, min, max, onChange }: Props) {
             <button
               type="button"
               onClick={nextMonth}
-              className="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-slate-200 transition-colors"
+              className="p-1 rounded-sm hover:bg-white/10 text-slate-400 hover:text-slate-200 transition-colors"
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>

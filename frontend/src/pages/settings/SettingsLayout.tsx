@@ -48,7 +48,7 @@ export function SettingsLayout() {
                 className={({ isActive }) =>
                   `w-full flex items-center gap-2.5 px-2 py-2 rounded-md text-sm transition-colors text-left ${
                     isActive
-                      ? 'bg-white/8 text-slate-100 font-medium'
+                      ? 'text-slate-100 font-medium'
                       : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
                   }`
                 }

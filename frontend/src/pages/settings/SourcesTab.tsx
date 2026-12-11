@@ -33,7 +33,7 @@ function SourceRow({ source, onEdit }: SourceRowProps) {
           {source.name}
         </div>
         {!source.is_active && (
-          <span className="ml-2 text-[10px] text-slate-500 border border-slate-700 rounded px-1 py-0.5">
+          <span className="ml-2 text-[10px] text-slate-500 border border-slate-700 rounded-sm px-1 py-0.5">
             inativa
           </span>
         )}
@@ -41,7 +41,7 @@ function SourceRow({ source, onEdit }: SourceRowProps) {
       <td className="py-2.5 text-slate-400 font-mono text-xs">
         {source.slug}
         {source.kind === 'alert' && (
-          <span className="ml-2 font-sans text-[10px] text-amber-400 border border-amber-500/40 rounded px-1 py-0.5">
+          <span className="ml-2 font-sans text-[10px] text-amber-400 border border-amber-500/40 rounded-sm px-1 py-0.5">
             {t('settings.sources.kindAlert')}
           </span>
         )}
@@ -242,7 +242,7 @@ function EditSourceModal({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploadLogo.isPending}
-                className="text-xs px-2.5 py-1.5 rounded border border-slate-700 text-slate-300 hover:text-white hover:bg-white/5 transition-colors disabled:opacity-50"
+                className="text-xs px-2.5 py-1.5 rounded-sm border border-slate-700 text-slate-300 hover:text-white hover:bg-white/5 transition-colors disabled:opacity-50"
               >
                 {uploadLogo.isPending ? t('settings.sources.logoUploading') : t('settings.sources.logoUpload')}
               </button>
@@ -285,7 +285,7 @@ function EditSourceModal({
               onClick={() => setCsatEnabled((v) => !v)}
               className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors ${csatEnabled ? 'bg-purple-600' : 'bg-slate-600'}`}
             >
-              <span className={`inline-block h-4 w-4 mt-0.5 rounded-full bg-white shadow transition-transform ${csatEnabled ? 'translate-x-4' : 'translate-x-0.5'}`} />
+              <span className={`inline-block h-4 w-4 mt-0.5 rounded-full bg-white shadow-sm transition-transform ${csatEnabled ? 'translate-x-4' : 'translate-x-0.5'}`} />
             </button>
           </div>
           {csatEnabled && (
@@ -310,7 +310,7 @@ function EditSourceModal({
           ) : (
             <div className="flex items-center gap-3">
               <span className="text-xs text-slate-400">{t('settings.sources.regenConfirm')}</span>
-              <button type="button" onClick={handleRegen} disabled={regenerateKey.isPending} className="text-xs px-2 py-1 rounded bg-amber-500 text-black font-semibold hover:bg-amber-400 disabled:opacity-50 transition-colors">
+              <button type="button" onClick={handleRegen} disabled={regenerateKey.isPending} className="text-xs px-2 py-1 rounded-sm bg-amber-500 text-black font-semibold hover:bg-amber-400 disabled:opacity-50 transition-colors">
                 {regenerateKey.isPending ? t('settings.sources.regenPending') : t('settings.sources.regenConfirmButton')}
               </button>
               <button type="button" onClick={() => setConfirmRegen(false)} className="text-xs text-slate-500 hover:text-slate-300 transition-colors">
@@ -359,8 +359,8 @@ function ApiKeyAlert({
             <div key={label}>
               <label className="block text-[10px] uppercase tracking-wider text-slate-500 font-bold mb-1.5 px-1">{label}</label>
               <div className="flex gap-2">
-                <div className="flex-1 bg-slate-800 rounded p-3 font-mono text-xs text-slate-200 break-all border border-slate-700">{value}</div>
-                <button onClick={() => copy(value, setCopied)} className="shrink-0 px-3 py-1.5 text-xs rounded border border-slate-700 text-slate-400 hover:text-white hover:bg-white/5 transition-all self-start">
+                <div className="flex-1 bg-slate-800 rounded-sm p-3 font-mono text-xs text-slate-200 break-all border border-slate-700">{value}</div>
+                <button onClick={() => copy(value, setCopied)} className="shrink-0 px-3 py-1.5 text-xs rounded-sm border border-slate-700 text-slate-400 hover:text-white hover:bg-white/5 transition-all self-start">
                   {copied ? t('settings.sources.copied') : t('settings.sources.copy')}
                 </button>
               </div>

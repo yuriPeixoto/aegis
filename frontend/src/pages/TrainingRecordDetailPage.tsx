@@ -305,7 +305,7 @@ export function TrainingRecordDetailPage() {
                 onChange={(e) => handleModuleChange(idx, 'module', e.target.value)}
               />
               <input
-                className="input flex-[2]"
+                className="input flex-2"
                 placeholder={t('training.fields.moduleSubjects')}
                 value={m.subjects}
                 onChange={(e) => handleModuleChange(idx, 'subjects', e.target.value)}

@@ -12,7 +12,7 @@ export default function TagBadge({ tag, className = '' }: TagBadgeProps) {
 
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border transition-colors shadow-sm ${className}`}
+      className={`inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-bold border transition-colors shadow-xs ${className}`}
       style={{
         backgroundColor: bgColor,
         color: tag.color,

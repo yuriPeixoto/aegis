@@ -19,13 +19,13 @@ function Skeleton() {
   return (
     <div className="animate-pulse px-4 py-3.5 border-b border-brand-border/50">
       <div className="flex justify-between mb-2">
-        <div className="h-4 bg-white/5 rounded w-24" />
-        <div className="h-4 bg-white/5 rounded w-16" />
+        <div className="h-4 bg-white/5 rounded-sm w-24" />
+        <div className="h-4 bg-white/5 rounded-sm w-16" />
       </div>
-      <div className="h-4 bg-white/5 rounded w-3/4 mb-2" />
+      <div className="h-4 bg-white/5 rounded-sm w-3/4 mb-2" />
       <div className="flex gap-2">
-        <div className="h-4 bg-white/5 rounded w-14" />
-        <div className="h-4 bg-white/5 rounded w-20" />
+        <div className="h-4 bg-white/5 rounded-sm w-14" />
+        <div className="h-4 bg-white/5 rounded-sm w-20" />
       </div>
     </div>
   )

@@ -81,7 +81,7 @@ interface KpiCardProps {
 
 function KpiCard({ label, value, sub, icon, accent = 'text-violet-400' }: KpiCardProps) {
   return (
-    <div className="bg-white/[0.03] border border-brand-border rounded-xl p-4 flex flex-col gap-2">
+    <div className="bg-white/3 border border-brand-border rounded-xl p-4 flex flex-col gap-2">
       <div className="flex items-center justify-between">
         <span className="text-[11px] text-slate-500 uppercase tracking-wide">{label}</span>
         <span className={accent}>{icon}</span>
@@ -97,7 +97,7 @@ function KpiCard({ label, value, sub, icon, accent = 'text-violet-400' }: KpiCar
 function ChartCard({ title, children, empty }: { title: string; children: React.ReactNode; empty?: boolean }) {
   const { t } = useTranslation()
   return (
-    <div className="bg-white/[0.03] border border-brand-border rounded-2xl p-5">
+    <div className="bg-white/3 border border-brand-border rounded-2xl p-5">
       <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-4">{title}</h3>
       {empty ? (
         <p className="text-xs text-slate-600 text-center py-8">{t('dashboard.reports.noData')}</p>
@@ -150,7 +150,7 @@ export function ReportsTab() {
   return (
     <div className="space-y-6">
       {/* Date range picker */}
-      <div className="bg-white/[0.03] border border-brand-border rounded-2xl px-5 py-4">
+      <div className="bg-white/3 border border-brand-border rounded-2xl px-5 py-4">
         <DateRangePicker
           from={from}
           to={to}
@@ -320,7 +320,7 @@ export function ReportsTab() {
                   ? Math.round((agent.resolved / agent.total) * 100)
                   : null
                 return (
-                  <tr key={agent.user_id} className="hover:bg-white/[0.02] transition-colors">
+                  <tr key={agent.user_id} className="hover:bg-white/2 transition-colors">
                     <td className="py-2.5">
                       <Link
                         to={`/dashboard/agent/${agent.user_id}`}
@@ -370,7 +370,7 @@ export function ReportsTab() {
                   ? Math.round((src.resolved / src.total) * 100)
                   : null
                 return (
-                  <tr key={src.source_id} className="hover:bg-white/[0.02] transition-colors">
+                  <tr key={src.source_id} className="hover:bg-white/2 transition-colors">
                     <td className="py-2.5 text-slate-300 font-medium">{src.name}</td>
                     <td className="py-2.5 text-right text-slate-300">{src.total}</td>
                     <td className="py-2.5 text-right text-emerald-400">{src.resolved}</td>

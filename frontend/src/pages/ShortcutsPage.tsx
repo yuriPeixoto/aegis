@@ -72,7 +72,7 @@ export function ShortcutsPage() {
                   <div className="flex items-center gap-1.5">
                     {shortcut.keys.map((key, kIdx) => (
                       <React.Fragment key={kIdx}>
-                        <kbd className="min-w-[24px] h-6 px-1.5 flex items-center justify-center text-[11px] font-mono font-bold bg-slate-800 text-slate-200 rounded border border-slate-700 shadow-sm">
+                        <kbd className="min-w-[24px] h-6 px-1.5 flex items-center justify-center text-[11px] font-mono font-bold bg-slate-800 text-slate-200 rounded-sm border border-slate-700 shadow-xs">
                           {key === 'Ctrl' ? <Command className="w-3 h-3" /> : key}
                         </kbd>
                         {kIdx < shortcut.keys.length - 1 && <span className="text-slate-600 text-xs">+</span>}

@@ -99,7 +99,7 @@ function EscalationRuleModal({
   const agents = users.filter((u) => u.role === 'agent')
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
       <div className="bg-brand-surface border border-brand-border rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
         <header className="px-6 py-4 border-b border-brand-border flex items-center justify-between shrink-0">
           <h3 className="text-base font-semibold text-white">
@@ -137,7 +137,7 @@ function EscalationRuleModal({
               <p className="text-xs text-slate-500 mb-1.5">{t('settings.escalation.priorities')}</p>
               <div className="flex flex-wrap gap-1.5">
                 {PRIORITY_OPTIONS.map((p) => (
-                  <button key={p} type="button" onClick={() => togglePriority(p)} className={`text-xs px-2.5 py-1 rounded border transition-colors ${form.condition_priority?.includes(p) ? 'bg-brand-purple/20 border-brand-purple/50 text-brand-purple' : 'bg-white/5 border-white/15 text-slate-400 hover:bg-white/10'}`}>{p}</button>
+                  <button key={p} type="button" onClick={() => togglePriority(p)} className={`text-xs px-2.5 py-1 rounded-sm border transition-colors ${form.condition_priority?.includes(p) ? 'bg-brand-purple/20 border-brand-purple/50 text-brand-purple' : 'bg-white/5 border-white/15 text-slate-400 hover:bg-white/10'}`}>{p}</button>
                 ))}
               </div>
             </div>
@@ -145,7 +145,7 @@ function EscalationRuleModal({
               <p className="text-xs text-slate-500 mb-1.5">{t('settings.escalation.statuses')}</p>
               <div className="flex flex-wrap gap-1.5">
                 {STATUS_OPTIONS.map((s) => (
-                  <button key={s} type="button" onClick={() => toggleStatus(s)} className={`text-xs px-2.5 py-1 rounded border transition-colors ${form.condition_status?.includes(s) ? 'bg-brand-purple/20 border-brand-purple/50 text-brand-purple' : 'bg-white/5 border-white/15 text-slate-400 hover:bg-white/10'}`}>{s}</button>
+                  <button key={s} type="button" onClick={() => toggleStatus(s)} className={`text-xs px-2.5 py-1 rounded-sm border transition-colors ${form.condition_status?.includes(s) ? 'bg-brand-purple/20 border-brand-purple/50 text-brand-purple' : 'bg-white/5 border-white/15 text-slate-400 hover:bg-white/10'}`}>{s}</button>
                 ))}
               </div>
             </div>
@@ -177,7 +177,7 @@ function EscalationRuleModal({
             </div>
             <div className="flex items-end pb-0.5">
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-brand-accent focus:ring-brand-accent" />
+                <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} className="w-4 h-4 rounded-sm border-slate-700 bg-slate-800 text-brand-accent focus:ring-brand-accent" />
                 <span className="text-sm text-slate-300">{t('settings.escalation.isActive')}</span>
               </label>
             </div>
@@ -227,7 +227,7 @@ export function EscalationTab() {
           <h2 className="text-base font-semibold text-slate-200">{t('settings.escalation.title')}</h2>
           <p className="text-xs text-slate-500 mt-0.5">
             {t('settings.escalation.subtitle')}{' '}
-            <code className="font-mono bg-white/5 px-1.5 py-0.5 rounded text-xs text-slate-300">POST /v1/escalation/run</code>
+            <code className="font-mono bg-white/5 px-1.5 py-0.5 rounded-sm text-xs text-slate-300">POST /v1/escalation/run</code>
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -245,7 +245,7 @@ export function EscalationTab() {
 
       <div className="bg-brand-surface border border-brand-border rounded-lg overflow-hidden">
         <table className="w-full text-left text-sm">
-          <thead className="text-[10px] uppercase tracking-wider text-slate-500 font-bold border-b border-brand-border bg-white/2">
+          <thead className="text-[10px] uppercase tracking-wider text-slate-500 font-bold border-b border-brand-border">
             <tr>
               <th className="px-4 py-3">{t('settings.escalation.colName')}</th>
               <th className="px-4 py-3">{t('settings.escalation.colTrigger')}</th>
@@ -260,7 +260,7 @@ export function EscalationTab() {
             ) : rules.length === 0 ? (
               <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-500 italic">{t('settings.escalation.empty')}</td></tr>
             ) : rules.map((rule) => (
-              <tr key={rule.id} className="hover:bg-white/2 transition-colors">
+              <tr key={rule.id} className="transition-colors">
                 <td className="px-4 py-3 font-medium text-slate-200">{rule.name}</td>
                 <td className="px-4 py-3 text-slate-400 text-xs">
                   {t(`settings.escalation.trigger.${rule.trigger_type}`, { defaultValue: rule.trigger_type })}

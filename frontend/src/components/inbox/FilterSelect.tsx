@@ -45,7 +45,7 @@ export function FilterSelect({ value, onChange, placeholder, options, minWidth }
         style={minWidth ? { minWidth } : undefined}
         className={`flex items-center justify-between gap-2 px-4 py-2 rounded-lg text-sm font-medium text-left
           border transition-all duration-200 cursor-pointer whitespace-nowrap w-full
-          focus:outline-none focus:ring-2 focus:ring-brand-purple/40
+          focus:outline-hidden focus:ring-2 focus:ring-brand-purple/40
           ${open
             ? 'bg-brand-purple/15 border-brand-purple/50 text-slate-200'
             : selected

@@ -81,7 +81,7 @@ export function DashboardPage() {
                 onClick={() => setSearchParams({ tab: id })}
                 className={`w-full flex items-center gap-2.5 px-2 py-2 rounded-md text-sm transition-colors text-left ${
                   activeTab === id
-                    ? 'bg-white/8 text-slate-100 font-medium'
+                    ? 'text-slate-100 font-medium'
                     : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
                 }`}
               >
@@ -254,9 +254,9 @@ function OverviewTab() {
                 {stats.by_client.map((c) => (
                   <div key={c.source_id} className="flex items-center gap-2">
                     <span className="text-xs text-slate-400 w-28 shrink-0 truncate">{c.name}</span>
-                    <div className="flex-1 h-4 bg-slate-800 rounded overflow-hidden">
+                    <div className="flex-1 h-4 bg-slate-800 rounded-sm overflow-hidden">
                       <div
-                        className="h-full bg-brand-accent/60 rounded transition-all duration-500"
+                        className="h-full bg-brand-accent/60 rounded-sm transition-all duration-500"
                         style={{ width: `${Math.max(4, (c.open / maxClientOpen) * 100)}%` }}
                       />
                     </div>
@@ -417,7 +417,7 @@ function AgentsTab() {
         <Link
           key={agent.id}
           to={`/agent/${agent.id}`}
-          className="flex items-center gap-3 px-4 py-3 rounded-xl bg-white/[0.03] border border-brand-border hover:bg-white/[0.06] hover:border-violet-500/30 transition-all group"
+          className="flex items-center gap-3 px-4 py-3 rounded-xl bg-white/3 border border-brand-border hover:bg-white/6 hover:border-violet-500/30 transition-all group"
         >
           <div className="w-9 h-9 rounded-full bg-violet-600/20 text-violet-300 flex items-center justify-center text-xs font-bold shrink-0">
             {agent.name.split(' ').slice(0, 2).map((n: string) => n[0]).join('').toUpperCase()}
@@ -557,7 +557,7 @@ function UnassignedRow({ ticket, t }: UnassignedRowProps) {
       <div className="shrink-0 mt-0.5">
         <Link
           to={`/tickets/${ticket.id}`}
-          className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold rounded uppercase tracking-wider bg-orange-500/20 text-orange-400 border border-orange-500/30 hover:bg-orange-500/30 transition-colors"
+          className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold rounded-sm uppercase tracking-wider bg-orange-500/20 text-orange-400 border border-orange-500/30 hover:bg-orange-500/30 transition-colors"
         >
           {ticket.external_id}
         </Link>
@@ -569,7 +569,7 @@ function UnassignedRow({ ticket, t }: UnassignedRowProps) {
         <div className="flex flex-wrap items-center gap-2 mt-1">
           <span className="text-xs text-slate-400">{ticket.source_name}</span>
           {ticket.priority && (
-            <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${PRIORITY_STYLES[ticket.priority] ?? 'bg-slate-700 text-slate-400 border-slate-600'}`}>
+            <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-sm border ${PRIORITY_STYLES[ticket.priority] ?? 'bg-slate-700 text-slate-400 border-slate-600'}`}>
               {t(`priority.${ticket.priority.toUpperCase()}`)}
             </span>
           )}
@@ -580,7 +580,7 @@ function UnassignedRow({ ticket, t }: UnassignedRowProps) {
           defaultValue=""
           disabled={isPending}
           onChange={(e) => handleAssign(e.target.value)}
-          className="text-xs bg-slate-800 border border-slate-700 rounded px-2 py-1.5 text-slate-300 focus:outline-none focus:border-brand-accent disabled:opacity-50"
+          className="text-xs bg-slate-800 border border-slate-700 rounded-sm px-2 py-1.5 text-slate-300 focus:outline-hidden focus:border-brand-accent disabled:opacity-50"
         >
           <option value="" disabled>{t('dashboard.unassigned.assign')}</option>
           {users?.map((u) => (
@@ -697,7 +697,7 @@ function AgentMonitorTicketRow({ ticket, t }: AgentMonitorTicketRowProps) {
       <div className="flex items-center gap-1.5 shrink-0">
         {ticket.has_unanswered_message && (
           <span
-            className="flex items-center gap-1 text-[10px] font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded"
+            className="flex items-center gap-1 text-[10px] font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded-sm"
             title={t('dashboard.monitor.unanswered')}
           >
             <MessageSquare className="w-3 h-3" />
@@ -706,7 +706,7 @@ function AgentMonitorTicketRow({ ticket, t }: AgentMonitorTicketRowProps) {
         )}
 
         {ticket.sla_status && (
-          <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${SLA_BADGE[ticket.sla_status] ?? ''}`}>
+          <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-sm border ${SLA_BADGE[ticket.sla_status] ?? ''}`}>
             {t(`sla.${ticket.sla_status}`)}
           </span>
         )}
@@ -733,7 +733,7 @@ function OverdueRow({ ticket, t }: OverdueRowProps) {
       onClick={() => navigate(`/tickets/${ticket.id}`)}
     >
       <div className="shrink-0 mt-0.5">
-        <span className={`inline-flex items-center px-2 py-0.5 text-[10px] font-bold rounded uppercase tracking-wider ${isCritical ? 'bg-red-600 text-white' : 'bg-orange-500 text-white'}`}>
+        <span className={`inline-flex items-center px-2 py-0.5 text-[10px] font-bold rounded-sm uppercase tracking-wider ${isCritical ? 'bg-red-600 text-white' : 'bg-orange-500 text-white'}`}>
           {ticket.external_id}
         </span>
       </div>
@@ -742,7 +742,7 @@ function OverdueRow({ ticket, t }: OverdueRowProps) {
         <div className="flex flex-wrap items-center gap-2 mt-1">
           <span className="text-xs text-slate-400">{ticket.source_name}</span>
           {ticket.priority && (
-            <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${PRIORITY_STYLES[ticket.priority] ?? 'bg-slate-700 text-slate-400 border-slate-600'}`}>
+            <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-sm border ${PRIORITY_STYLES[ticket.priority] ?? 'bg-slate-700 text-slate-400 border-slate-600'}`}>
               {t(`priority.${ticket.priority.toUpperCase()}`)}
             </span>
           )}

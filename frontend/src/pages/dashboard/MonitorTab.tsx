@@ -119,7 +119,7 @@ function AgentMonitorTicketRow({ ticket, t }: AgentMonitorTicketRowProps) {
       <div className="flex items-center gap-1.5 shrink-0">
         {ticket.checklist_progress && ticket.checklist_progress.total > 0 && (
           <span
-            className="flex items-center gap-1 text-[10px] font-semibold text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-1.5 py-0.5 rounded"
+            className="flex items-center gap-1 text-[10px] font-semibold text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-1.5 py-0.5 rounded-sm"
             title={t('dashboard.monitor.checklist')}
           >
             <ListChecks className="w-3 h-3" />
@@ -129,7 +129,7 @@ function AgentMonitorTicketRow({ ticket, t }: AgentMonitorTicketRowProps) {
 
         {ticket.has_unanswered_message && (
           <span
-            className="flex items-center gap-1 text-[10px] font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded"
+            className="flex items-center gap-1 text-[10px] font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded-sm"
             title={t('dashboard.monitor.unanswered')}
           >
             <MessageSquare className="w-3 h-3" />
@@ -139,7 +139,7 @@ function AgentMonitorTicketRow({ ticket, t }: AgentMonitorTicketRowProps) {
 
         {ticket.sla_status && (
           <span
-            className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${SLA_BADGE[ticket.sla_status] ?? ''}`}
+            className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-sm border ${SLA_BADGE[ticket.sla_status] ?? ''}`}
           >
             {t(`sla.${ticket.sla_status}`)}
           </span>

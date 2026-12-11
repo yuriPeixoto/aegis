@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 export const inputCls =
-  'w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-brand-accent'
+  'w-full bg-slate-800 border border-slate-700 rounded-sm px-3 py-2 text-sm text-slate-200 focus:outline-hidden focus:border-brand-accent'
 
 export function Modal({
   title,

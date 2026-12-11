@@ -123,7 +123,7 @@ export function NotificationsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('notificationsPage.search')}
-            className="w-full bg-brand-surface border border-brand-border rounded-lg pl-9 pr-3 py-2 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-brand-accent"
+            className="w-full bg-brand-surface border border-brand-border rounded-lg pl-9 pr-3 py-2 text-sm text-slate-200 placeholder-slate-600 focus:outline-hidden focus:border-brand-accent"
           />
         </div>
 
@@ -133,7 +133,7 @@ export function NotificationsPage() {
             onChange={(e) =>
               setSourceFilter(e.target.value === '' ? 'all' : Number(e.target.value))
             }
-            className="bg-brand-surface border border-brand-border rounded-lg px-3 py-2 text-sm text-slate-300 focus:outline-none focus:border-brand-accent"
+            className="bg-brand-surface border border-brand-border rounded-lg px-3 py-2 text-sm text-slate-300 focus:outline-hidden focus:border-brand-accent"
           >
             <option value="">{t('notificationsPage.allClients')}</option>
             {sources.map((s) => (
@@ -185,12 +185,12 @@ export function NotificationsPage() {
       ) : (
         <div className="flex-1 overflow-y-auto rounded-xl border border-brand-border bg-brand-surface">
           {/* Select-all row */}
-          <div className="flex items-center gap-3 px-4 py-2 border-b border-brand-border/50 bg-white/[0.02]">
+          <div className="flex items-center gap-3 px-4 py-2 border-b border-brand-border/50 bg-white/2">
             <input
               type="checkbox"
               checked={allVisibleSelected}
               onChange={toggleAll}
-              className="rounded border-slate-600 bg-brand-surface accent-brand-accent cursor-pointer"
+              className="rounded-sm border-slate-600 bg-brand-surface accent-brand-accent cursor-pointer"
             />
             <span className="text-xs text-slate-500">
               {selected.size > 0
@@ -209,14 +209,14 @@ export function NotificationsPage() {
                 key={notif.id}
                 className={`flex items-start gap-3 px-4 py-3 border-b border-brand-border/30 last:border-b-0 transition-colors ${
                   unread ? 'bg-amber-950/10' : ''
-                } hover:bg-white/[0.02]`}
+                } hover:bg-white/2`}
               >
                 <input
                   type="checkbox"
                   checked={isSelected}
                   onChange={() => toggleOne(notif.id)}
                   onClick={(e) => e.stopPropagation()}
-                  className="mt-1 rounded border-slate-600 bg-brand-surface accent-brand-accent cursor-pointer shrink-0"
+                  className="mt-1 rounded-sm border-slate-600 bg-brand-surface accent-brand-accent cursor-pointer shrink-0"
                 />
 
                 <button
@@ -237,7 +237,7 @@ export function NotificationsPage() {
                       <p className="text-xs text-slate-500 truncate mt-0.5">{detail ?? notif.ticket_subject}</p>
                     )}
                     {notif.source_name && (
-                      <span className="inline-block mt-1 text-[10px] font-mono bg-white/5 border border-white/10 px-1.5 py-0.5 rounded text-slate-400">
+                      <span className="inline-block mt-1 text-[10px] font-mono bg-white/5 border border-white/10 px-1.5 py-0.5 rounded-sm text-slate-400">
                         {notif.source_name}
                       </span>
                     )}

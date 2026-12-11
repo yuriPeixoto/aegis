@@ -153,7 +153,7 @@ function ImageLightboxModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs"
       onClick={onClose}
     >
       <div className="relative max-w-4xl max-h-full flex flex-col items-center gap-3" onClick={(e) => e.stopPropagation()}>
@@ -282,7 +282,7 @@ function DeploymentModal({
   const [prNumber, setPrNumber] = useState('')
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs">
       <div className="bg-brand-dark border border-brand-border rounded-xl shadow-2xl w-full max-w-sm mx-4">
         <div className="flex items-center justify-between px-5 py-4 border-b border-brand-border">
           <div className="flex items-center gap-2">
@@ -301,7 +301,7 @@ function DeploymentModal({
               type="datetime-local"
               value={deploymentAt}
               onChange={(e) => setDeploymentAt(e.target.value)}
-              className="w-full bg-brand-surface border border-brand-border rounded-md px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-amber-500"
+              className="w-full bg-brand-surface border border-brand-border rounded-md px-3 py-2 text-sm text-slate-200 focus:outline-hidden focus:border-amber-500"
             />
           </div>
           <div>
@@ -311,7 +311,7 @@ function DeploymentModal({
               value={prNumber}
               onChange={(e) => setPrNumber(e.target.value)}
               placeholder={t('inbox.detail.deployment.prPlaceholder')}
-              className="w-full bg-brand-surface border border-brand-border rounded-md px-3 py-2 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500"
+              className="w-full bg-brand-surface border border-brand-border rounded-md px-3 py-2 text-sm text-slate-200 placeholder-slate-600 focus:outline-hidden focus:border-amber-500"
             />
           </div>
         </div>
@@ -505,7 +505,7 @@ export function TicketDetailPage() {
         </button>
         <div className="w-px h-4 bg-brand-border" />
         <Avatar name={ticket.source_name} avatar={ticket.source_logo} mediaPath="/media/logos" size="xs" />
-        <span className="text-xs font-mono text-slate-300 bg-white/5 border border-white/15 px-2 py-0.5 rounded">
+        <span className="text-xs font-mono text-slate-300 bg-white/5 border border-white/15 px-2 py-0.5 rounded-sm">
           {ticket.source_name}
         </span>
         <span className="text-xs font-mono text-slate-400 flex items-center gap-1">
@@ -528,7 +528,7 @@ export function TicketDetailPage() {
           <SlaBadge status={ticket.sla_status} dueAt={ticket.sla_due_at} />
           {ticket.occurrence_count > 1 && (
             <span
-              className="text-[11px] font-mono text-amber-300 bg-amber-500/10 border border-amber-500/30 px-1.5 py-0.5 rounded"
+              className="text-[11px] font-mono text-amber-300 bg-amber-500/10 border border-amber-500/30 px-1.5 py-0.5 rounded-sm"
               title={ticket.last_occurrence_at ? new Date(ticket.last_occurrence_at).toLocaleString() : undefined}
             >
               {t('inbox.detail.occurrences', { count: ticket.occurrence_count })}
@@ -576,7 +576,7 @@ export function TicketDetailPage() {
                 if (msg.is_internal) {
                   return (
                     <div key={msg.id} className="flex flex-col gap-1">
-                      <div className="max-w-[75%] rounded-xl px-4 py-2.5 text-sm leading-relaxed break-words bg-amber-950/40 border border-amber-700/40 text-amber-100">
+                      <div className="max-w-[75%] rounded-xl px-4 py-2.5 text-sm leading-relaxed wrap-break-word bg-amber-950/40 border border-amber-700/40 text-amber-100">
                         <div className="flex items-center gap-1.5 mb-1.5">
                           <Lock className="w-3 h-3 text-amber-500 shrink-0" />
                           <span className="text-[10px] font-semibold text-amber-400 uppercase tracking-wider">
@@ -600,7 +600,7 @@ export function TicketDetailPage() {
                     className={`flex flex-col gap-1 ${isOutbound ? 'items-end' : 'items-start'}`}
                   >
                     <div
-                      className={`max-w-[75%] rounded-xl px-4 py-2.5 text-sm leading-relaxed break-words ${
+                      className={`max-w-[75%] rounded-xl px-4 py-2.5 text-sm leading-relaxed wrap-break-word ${
                         isOutbound
                           ? 'bg-brand-accent/20 border border-brand-accent/25 text-slate-100'
                           : 'bg-white/5 border border-white/10 text-slate-200'
@@ -785,7 +785,7 @@ export function TicketDetailPage() {
                         updateStatus.mutate({ status: next })
                       }
                     }}
-                    className="text-xs font-semibold px-3 py-1 rounded border border-white/15 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="text-xs font-semibold px-3 py-1 rounded-sm border border-white/15 bg-white/5 text-slate-200 hover:bg-white/10 hover:text-white transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {t(getActionLabel(ticket.status, next))}
                   </button>
@@ -827,7 +827,7 @@ export function TicketDetailPage() {
                   setLocalAssignee(userId ?? '')
                   assignTicket.mutate({ user_id: userId })
                 }}
-                className="flex-1 bg-brand-surface border border-white/15 rounded px-2 py-0.5 text-xs text-slate-200 cursor-pointer focus:outline-none focus:border-brand-purple disabled:opacity-50"
+                className="flex-1 bg-brand-surface border border-white/15 rounded-sm px-2 py-0.5 text-xs text-slate-200 cursor-pointer focus:outline-hidden focus:border-brand-purple disabled:opacity-50"
               >
                 <option value="">{t('inbox.detail.unassigned')}</option>
                 {users.map((u) => (
@@ -858,7 +858,7 @@ export function TicketDetailPage() {
                 disabled={updatePriority.isPending}
                 value={ticket.priority ?? ''}
                 onChange={(e) => updatePriority.mutate({ priority: e.target.value })}
-                className="flex-1 bg-brand-surface border border-white/15 rounded px-2 py-0.5 text-xs text-slate-200 cursor-pointer focus:outline-none focus:border-brand-purple disabled:opacity-50"
+                className="flex-1 bg-brand-surface border border-white/15 rounded-sm px-2 py-0.5 text-xs text-slate-200 cursor-pointer focus:outline-hidden focus:border-brand-purple disabled:opacity-50"
               >
                 <option value="low">Baixa</option>
                 <option value="medium">Média</option>
@@ -876,7 +876,7 @@ export function TicketDetailPage() {
                   disabled={updateType.isPending}
                   value={ticket.type ?? ''}
                   onChange={(e) => updateType.mutate({ type: e.target.value })}
-                  className="flex-1 bg-brand-surface border border-white/15 rounded px-2 py-0.5 text-xs text-slate-200 cursor-pointer focus:outline-none focus:border-brand-purple disabled:opacity-50"
+                  className="flex-1 bg-brand-surface border border-white/15 rounded-sm px-2 py-0.5 text-xs text-slate-200 cursor-pointer focus:outline-hidden focus:border-brand-purple disabled:opacity-50"
                 >
                   <option value="bug">Bug</option>
                   <option value="improvement">Melhoria</option>
@@ -947,14 +947,14 @@ export function TicketDetailPage() {
                     type="datetime-local"
                     value={slaOverrideDueAt}
                     onChange={(e) => setSlaOverrideDueAt(e.target.value)}
-                    className="w-full bg-brand-surface border border-white/15 rounded px-2 py-1 text-xs text-slate-200 focus:outline-none focus:border-brand-purple"
+                    className="w-full bg-brand-surface border border-white/15 rounded-sm px-2 py-1 text-xs text-slate-200 focus:outline-hidden focus:border-brand-purple"
                   />
                   <input
                     type="text"
                     value={slaOverrideReason}
                     onChange={(e) => setSlaOverrideReason(e.target.value)}
                     placeholder="Motivo (opcional)"
-                    className="w-full bg-brand-surface border border-white/15 rounded px-2 py-1 text-xs text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-brand-purple"
+                    className="w-full bg-brand-surface border border-white/15 rounded-sm px-2 py-1 text-xs text-slate-200 placeholder:text-slate-600 focus:outline-hidden focus:border-brand-purple"
                   />
                   <div className="flex gap-2 pt-1">
                     <button
@@ -968,13 +968,13 @@ export function TicketDetailPage() {
                           { onSuccess: () => setShowSlaForm(false) },
                         )
                       }}
-                      className="flex-1 text-xs font-semibold py-1 rounded bg-brand-purple text-white hover:bg-brand-purple/80 disabled:opacity-40 transition-colors"
+                      className="flex-1 text-xs font-semibold py-1 rounded-sm bg-brand-purple text-white hover:bg-brand-purple/80 disabled:opacity-40 transition-colors"
                     >
                       Salvar
                     </button>
                     <button
                       onClick={() => setShowSlaForm(false)}
-                      className="flex-1 text-xs py-1 rounded border border-white/15 text-slate-400 hover:text-slate-200 transition-colors"
+                      className="flex-1 text-xs py-1 rounded-sm border border-white/15 text-slate-400 hover:text-slate-200 transition-colors"
                     >
                       Cancelar
                     </button>

@@ -53,7 +53,7 @@ export default function TagSelector({ ticketId, currentTags }: TagSelectorProps)
         ))}
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border border-white/10 bg-white/5 text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[10px] font-medium border border-white/10 bg-white/5 text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
         >
           <Plus className="w-2.5 h-2.5" />
           {t('inbox.detail.addTag')}
@@ -80,7 +80,7 @@ export default function TagSelector({ ticketId, currentTags }: TagSelectorProps)
                   <button
                     key={tag.id}
                     onClick={() => toggleTag(tag.id)}
-                    className="w-full flex items-center justify-between px-2 py-1.5 rounded hover:bg-white/5 transition-colors group"
+                    className="w-full flex items-center justify-between px-2 py-1.5 rounded-sm hover:bg-white/5 transition-colors group"
                   >
                     <div className="flex items-center gap-2">
                       <div

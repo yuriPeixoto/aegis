@@ -25,7 +25,7 @@ export function AgentsTab() {
         <Link
           key={agent.id}
           to={`/dashboard/agent/${agent.id}`}
-          className="flex items-center gap-3 px-4 py-3 rounded-xl bg-white/[0.03] border border-brand-border hover:bg-white/[0.06] hover:border-violet-500/30 transition-all group"
+          className="flex items-center gap-3 px-4 py-3 rounded-xl bg-white/3 border border-brand-border hover:bg-white/6 hover:border-violet-500/30 transition-all group"
         >
           <div className="w-9 h-9 rounded-full bg-violet-600/20 text-violet-300 flex items-center justify-center text-xs font-bold shrink-0">
             {agent.name

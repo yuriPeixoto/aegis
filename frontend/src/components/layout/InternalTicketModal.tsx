@@ -82,7 +82,7 @@ export const InternalTicketModal = memo(function InternalTicketModal({ isOpen, o
   ]
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-brand-dark/80 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-brand-dark/80 backdrop-blur-xs">
       <div className="bg-brand-dark border border-brand-border rounded-xl w-full max-w-lg shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
         <div className="px-6 py-4 border-b border-brand-border flex items-center justify-between">
           <h2 className="text-lg font-semibold text-slate-100 flex items-center gap-2">
@@ -114,7 +114,7 @@ export const InternalTicketModal = memo(function InternalTicketModal({ isOpen, o
               type="text"
               value={form.subject}
               onChange={(e) => setForm((prev) => ({ ...prev, subject: e.target.value }))}
-              className="w-full bg-slate-800/50 border border-brand-border rounded-lg px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-purple/40 focus:border-brand-purple/60 transition-all"
+              className="w-full bg-slate-800/50 border border-brand-border rounded-lg px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-hidden focus:ring-2 focus:ring-brand-purple/40 focus:border-brand-purple/60 transition-all"
               placeholder={t('inbox.internalTicket.subjectPlaceholder')}
             />
           </div>
@@ -157,7 +157,7 @@ export const InternalTicketModal = memo(function InternalTicketModal({ isOpen, o
                 type="checkbox"
                 checked={form.assign_to_me}
                 onChange={(e) => setForm((prev) => ({ ...prev, assign_to_me: e.target.checked }))}
-                className="w-4 h-4 rounded border-brand-border bg-slate-800/50 text-brand-purple accent-brand-purple cursor-pointer"
+                className="w-4 h-4 rounded-sm border-brand-border bg-slate-800/50 text-brand-purple accent-brand-purple cursor-pointer"
               />
               <span className="text-sm text-slate-400 group-hover:text-slate-200 transition-colors">
                 {t('inbox.internalTicket.assignToMe')}

@@ -41,7 +41,7 @@ export function DayView({
 
       {/* Eventos sem horário — faixa fixa no topo, tipo "dia inteiro" */}
       {untimed.length > 0 && (
-        <div className="flex flex-wrap gap-1 px-3 py-2 border-b border-brand-border bg-white/[0.02]">
+        <div className="flex flex-wrap gap-1 px-3 py-2 border-b border-brand-border bg-white/2">
           {untimed.map((ev) => (
             <EventChip key={ev.id} event={ev} t={t} onClick={onEventClick} />
           ))}
@@ -104,11 +104,11 @@ export function DayView({
             <div key={h} className="relative border-b border-brand-border/60" style={{ height: ROW_HEIGHT }}>
               <button
                 onClick={() => onSlotClick(`${String(h).padStart(2, '0')}:00`)}
-                className="w-full h-1/2 hover:bg-white/[0.03] transition-colors block"
+                className="w-full h-1/2 hover:bg-white/3 transition-colors block"
               />
               <button
                 onClick={() => onSlotClick(`${String(h).padStart(2, '0')}:30`)}
-                className="w-full h-1/2 hover:bg-white/[0.03] transition-colors block border-t border-dashed border-brand-border/30"
+                className="w-full h-1/2 hover:bg-white/3 transition-colors block border-t border-dashed border-brand-border/30"
               />
             </div>
           ))}

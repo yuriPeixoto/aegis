@@ -1,8 +1,159 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
 
+@theme {
+  --color-brand-purple: #8b5cf6;
+  --color-brand-purple-dim: #7c3aed;
+  --color-brand-accent: #818cf8;
+  --color-brand-neon: #39ff14;
+  --color-brand-dark: #0f172a;
+  --color-brand-surface: #1e293b;
+  --color-brand-border: #334155;
+
+  --font-mono: JetBrains Mono, Fira Code, monospace;
+
+  /* The v3 palette (hex) for the shades in use: v4 redrew the palette in oklch,
+     a few shades up to 56/255 off on a channel (orange-400, sky-400). */
+  --color-amber-100: #fef3c7;
+  --color-amber-200: #fde68a;
+  --color-amber-300: #fcd34d;
+  --color-amber-400: #fbbf24;
+  --color-amber-500: #f59e0b;
+  --color-amber-600: #d97706;
+  --color-amber-700: #b45309;
+  --color-amber-900: #78350f;
+  --color-amber-950: #451a03;
+  --color-blue-300: #93c5fd;
+  --color-blue-400: #60a5fa;
+  --color-blue-500: #3b82f6;
+  --color-blue-600: #2563eb;
+  --color-cyan-300: #67e8f9;
+  --color-cyan-400: #22d3ee;
+  --color-cyan-500: #06b6d4;
+  --color-cyan-600: #0891b2;
+  --color-emerald-300: #6ee7b7;
+  --color-emerald-400: #34d399;
+  --color-emerald-500: #10b981;
+  --color-emerald-600: #059669;
+  --color-gray-200: #e5e7eb;
+  --color-gray-400: #9ca3af;
+  --color-green-300: #86efac;
+  --color-green-500: #22c55e;
+  --color-indigo-300: #a5b4fc;
+  --color-indigo-400: #818cf8;
+  --color-indigo-500: #6366f1;
+  --color-orange-300: #fdba74;
+  --color-orange-400: #fb923c;
+  --color-orange-500: #f97316;
+  --color-orange-950: #431407;
+  --color-pink-400: #f472b6;
+  --color-pink-500: #ec4899;
+  --color-purple-300: #d8b4fe;
+  --color-purple-400: #c084fc;
+  --color-purple-500: #a855f7;
+  --color-purple-600: #9333ea;
+  --color-red-200: #fecaca;
+  --color-red-300: #fca5a5;
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  --color-red-600: #dc2626;
+  --color-red-950: #450a0a;
+  --color-rose-400: #fb7185;
+  --color-rose-600: #e11d48;
+  --color-sky-300: #7dd3fc;
+  --color-sky-400: #38bdf8;
+  --color-sky-500: #0ea5e9;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+  --color-slate-950: #020617;
+  --color-violet-300: #c4b5fd;
+  --color-violet-400: #a78bfa;
+  --color-violet-500: #8b5cf6;
+  --color-violet-600: #7c3aed;
+  --color-yellow-200: #fef08a;
+  --color-yellow-300: #fde047;
+  --color-yellow-400: #facc15;
+  --color-yellow-500: #eab308;
+
+  /* Tailwind 3 line heights were absolute (1.25rem), so a nested text-[10px]
+     inherited 20px; v4 ratios would shrink it. Keep the v3 values. */
+  --text-xs--line-height: 1rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl--line-height: 2.5rem;
+}
+
+/* Tailwind 3 defaults that v4 changed: a border with no color was gray-200,
+   and buttons showed the pointer cursor. */
 @layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+
+  /* v4's preflight restyles the date and time fields (inline-flex, no vertical
+     padding), which made the time inputs 2px shorter. Back to the browser's. */
+  ::-webkit-date-and-time-value {
+    min-height: revert;
+  }
+
+  ::-webkit-datetime-edit-fields-wrapper {
+    padding: revert;
+  }
+
+  ::-webkit-datetime-edit {
+    display: revert;
+  }
+
+  ::-webkit-datetime-edit,
+  ::-webkit-datetime-edit-year-field,
+  ::-webkit-datetime-edit-month-field,
+  ::-webkit-datetime-edit-day-field,
+  ::-webkit-datetime-edit-hour-field,
+  ::-webkit-datetime-edit-minute-field,
+  ::-webkit-datetime-edit-second-field,
+  ::-webkit-datetime-edit-millisecond-field,
+  ::-webkit-datetime-edit-meridiem-field {
+    padding-block: revert;
+  }
+
+  /* v4 zeroes every element's padding; v3 left the browser's on table cells
+     (1px, a presentational default that revert does not bring back) and on
+     options. */
+  th,
+  td {
+    padding: 1px;
+  }
+
+  option,
+  optgroup {
+    padding: revert;
+  }
+
+  /* v3 placeholders were gray-400; v4 uses the text color at 50%. */
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-gray-400);
+  }
+
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+
   body {
     @apply bg-brand-dark text-slate-100 antialiased;
     font-size: 15px;
@@ -15,15 +166,23 @@
     @apply bg-brand-dark;
   }
   ::-webkit-scrollbar-thumb {
-    @apply bg-brand-border rounded;
+    @apply bg-brand-border rounded-sm;
   }
 }
 
 @keyframes dropdown-in {
-  from { opacity: 0; transform: scale(0.96) translateY(-4px); }
-  to   { opacity: 1; transform: scale(1) translateY(0); }
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
 
+/* Component classes stay in the components layer, as in v3: always emitted
+   (some are built in template literals) and overridden by utilities. */
 @layer components {
   .glass-card {
     @apply bg-slate-800/40 backdrop-blur-md border border-white/10 rounded-xl transition-all duration-300;
@@ -56,18 +215,41 @@
   }
 
   .badge {
-    @apply inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wide;
+    @apply inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-semibold uppercase tracking-wide;
   }
 
   .btn-primary {
     @apply bg-brand-purple hover:bg-brand-purple-dim text-white font-semibold px-4 py-2.5 rounded-lg text-sm
-           transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-brand-purple/50;
+           transition-all duration-200 focus:outline-hidden focus:ring-2 focus:ring-brand-purple/50;
   }
 
   .input {
     @apply w-full bg-brand-surface border border-brand-border rounded-lg px-4 py-3
            text-slate-100 text-sm placeholder-slate-500
-           focus:outline-none focus:border-brand-purple focus:ring-1 focus:ring-brand-purple/30
+           focus:outline-hidden focus:border-brand-purple focus:ring-1 focus:ring-brand-purple/30
            transition-colors duration-200;
   }
+}
+
+/* Tailwind 3 space-y: margin-top on every visible child after the first, which
+   also overrode the child's own margins and worked on inline children (labels).
+   v4 puts margin-bottom on every child but the last instead, so labels lose the
+   gap and a child's own top or bottom margin adds up. The first rule cancels the v4 margin and
+   the second is the v3 rule, for the values in use. Remove once the stacks move
+   to flex + gap. */
+@layer utilities {
+  :where(.space-y-0\.5, .space-y-1, .space-y-1\.5, .space-y-2, .space-y-3, .space-y-4, .space-y-5, .space-y-6, .space-y-8)
+    > :not(:last-child) {
+    margin-block-end: 0;
+  }
+
+  .space-y-0\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: calc(var(--spacing) * 0.5); margin-bottom: 0; }
+  .space-y-1 > :not([hidden]) ~ :not([hidden]) { margin-top: calc(var(--spacing) * 1); margin-bottom: 0; }
+  .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: calc(var(--spacing) * 1.5); margin-bottom: 0; }
+  .space-y-2 > :not([hidden]) ~ :not([hidden]) { margin-top: calc(var(--spacing) * 2); margin-bottom: 0; }
+  .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: calc(var(--spacing) * 3); margin-bottom: 0; }
+  .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: calc(var(--spacing) * 4); margin-bottom: 0; }
+  .space-y-5 > :not([hidden]) ~ :not([hidden]) { margin-top: calc(var(--spacing) * 5); margin-bottom: 0; }
+  .space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: calc(var(--spacing) * 6); margin-bottom: 0; }
+  .space-y-8 > :not([hidden]) ~ :not([hidden]) { margin-top: calc(var(--spacing) * 8); margin-bottom: 0; }
 }

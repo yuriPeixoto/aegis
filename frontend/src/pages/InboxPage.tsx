@@ -150,7 +150,7 @@ export function InboxPage() {
               onClick={() => handleQueueChange(tab.key)}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all duration-150 cursor-pointer
                 ${queue === tab.key && !activeView && !stalledMode
-                  ? 'bg-brand-purple text-white shadow-sm'
+                  ? 'bg-brand-purple text-white shadow-xs'
                   : 'text-slate-400 hover:text-slate-200'}`}
             >
               {tab.label}

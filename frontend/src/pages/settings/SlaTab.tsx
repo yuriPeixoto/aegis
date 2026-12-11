@@ -31,7 +31,7 @@ function HolidaysSection({ holidays }: { holidays: Holiday[] }) {
         <h3 className="text-sm font-medium text-slate-300">{t('settings.sla.holidays.title')}</h3>
         <button
           onClick={() => setShowModal(true)}
-          className="text-xs font-semibold px-3 py-1 rounded bg-brand-accent text-white hover:bg-brand-accent/90 transition-colors"
+          className="text-xs font-semibold px-3 py-1 rounded-sm bg-brand-accent text-white hover:bg-brand-accent/90 transition-colors"
         >
           {t('settings.sla.holidays.new')}
         </button>
@@ -255,7 +255,7 @@ export function SlaTab() {
                         if (e.key === 'Escape') setEditingPolicy(null)
                       }}
                       autoFocus
-                      className="w-20 bg-slate-800 border border-brand-accent/50 rounded px-2 py-0.5 text-sm text-slate-200 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      className="w-20 bg-slate-800 border border-brand-accent/50 rounded-sm px-2 py-0.5 text-sm text-slate-200 focus:outline-hidden [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     />
                   ) : (
                     <span className="text-slate-300 font-mono">{policy.resolution_hours}h</span>

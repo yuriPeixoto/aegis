@@ -23,7 +23,7 @@ function StalledBadge({ since }: { since: string }) {
   const { t } = useTranslation()
   const days = Math.floor((Date.now() - new Date(since).getTime()) / DAY_MS)
   return (
-    <span className="flex items-center gap-1 text-[10px] text-amber-300 bg-amber-500/10 border border-amber-500/35 px-1.5 py-0.5 rounded">
+    <span className="flex items-center gap-1 text-[10px] text-amber-300 bg-amber-500/10 border border-amber-500/35 px-1.5 py-0.5 rounded-sm">
       <Hourglass className="w-3 h-3" />
       {days > 0 ? t('inbox.stalled.badge', { count: days }) : t('inbox.stalled.badgeToday')}
     </span>
@@ -93,13 +93,13 @@ export function TicketRow({
 
       <button
         onClick={onClick}
-        className="flex-1 text-left px-4 py-3.5 outline-none focus:bg-white/5"
+        className="flex-1 text-left px-4 py-3.5 outline-hidden focus:bg-white/5"
       >
       {/* Top row: source + type + date */}
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-1.5">
           <Avatar name={ticket.source_name} avatar={ticket.source_logo} mediaPath="/media/logos" size="xs" />
-          <span className="text-xs font-mono text-slate-300 bg-white/5 border border-white/15 px-1.5 py-0.5 rounded">
+          <span className="text-xs font-mono text-slate-300 bg-white/5 border border-white/15 px-1.5 py-0.5 rounded-sm">
             {ticket.source_name}
           </span>
           {ticket.type && <TypeBadge type={ticket.type} />}
@@ -145,7 +145,7 @@ export function TicketRow({
           <SlaBadge status={ticket.sla_status} dueAt={ticket.sla_due_at} />
           {ticket.stalled_since && <StalledBadge since={ticket.stalled_since} />}
           {ticket.checklist_progress && ticket.checklist_progress.total > 0 && (
-            <span className="flex items-center gap-1 text-[10px] font-mono text-slate-400 bg-white/5 border border-white/10 px-1.5 py-0.5 rounded">
+            <span className="flex items-center gap-1 text-[10px] font-mono text-slate-400 bg-white/5 border border-white/10 px-1.5 py-0.5 rounded-sm">
               <CheckSquare className="w-3 h-3" />
               {ticket.checklist_progress.done}/{ticket.checklist_progress.total}
             </span>
@@ -153,7 +153,7 @@ export function TicketRow({
         </div>
         <div className="flex items-center gap-2">
           {ticket.assigned_to && (
-            <span className="text-xs text-slate-300 bg-white/5 border border-white/10 px-1.5 py-0.5 rounded truncate max-w-[100px]">
+            <span className="text-xs text-slate-300 bg-white/5 border border-white/10 px-1.5 py-0.5 rounded-sm truncate max-w-[100px]">
               {ticket.assigned_to.name.split(' ')[0]}
             </span>
           )}

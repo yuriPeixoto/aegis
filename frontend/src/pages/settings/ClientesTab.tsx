@@ -13,7 +13,7 @@ function Toggle({ on, onClick }: { on: boolean; onClick: () => void }) {
       onClick={onClick}
       className={`relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors ${on ? 'bg-brand-accent' : 'bg-slate-600'}`}
     >
-      <span className={`inline-block h-4 w-4 mt-0.5 rounded-full bg-white shadow transition-transform ${on ? 'translate-x-4' : 'translate-x-0.5'}`} />
+      <span className={`inline-block h-4 w-4 mt-0.5 rounded-full bg-white shadow-sm transition-transform ${on ? 'translate-x-4' : 'translate-x-0.5'}`} />
     </button>
   )
 }
@@ -44,7 +44,7 @@ function ClienteRow({ cliente, onEdit }: { cliente: Cliente; onEdit: () => void 
         <div className="flex flex-wrap gap-1 max-w-xs">
           {cliente.modulos.length ? (
             cliente.modulos.map((m) => (
-              <span key={m.modulo_id} className="text-[10px] px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-slate-400">
+              <span key={m.modulo_id} className="text-[10px] px-1.5 py-0.5 rounded-sm bg-white/5 border border-white/10 text-slate-400">
                 {m.nome}
               </span>
             ))
