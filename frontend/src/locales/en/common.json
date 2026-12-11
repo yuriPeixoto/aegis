@@ -226,7 +226,17 @@
         "addPlaceholder": "Add item...",
         "add": "Add",
         "remove": "Remove item"
-      }
+      },
+      "notFound": {
+        "title": "Ticket #{{ref}} not found",
+        "body": "It does not exist or was removed. Check the number or search the inbox."
+      },
+      "loadError": {
+        "title": "Could not load the ticket",
+        "body": "The server did not respond. Try again in a moment.",
+        "retry": "Try again"
+      },
+      "goToInbox": "Go to the inbox"
     },
     "views": {
       "section": "Views",

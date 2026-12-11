@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { isAxiosError } from 'axios'
 import { api } from '../lib/axios'
 import type {
   TicketListResponse,
@@ -100,6 +101,13 @@ export function useTagManagement() {
   return { createTag, updateTag, deleteTag }
 }
 
+const HTTP_NOT_FOUND = 404
+const MAX_TICKET_RETRIES = 1
+
+export function isNotFoundError(error: unknown): boolean {
+  return isAxiosError(error) && error.response?.status === HTTP_NOT_FOUND
+}
+
 export function useTicket(id: number | null) {
   return useQuery<TicketDetail>({
     queryKey: ['ticket', id],
@@ -108,6 +116,8 @@ export function useTicket(id: number | null) {
       return data
     },
     enabled: id !== null,
+    // A ticket that does not exist will not appear on a second try
+    retry: (failureCount, error) => !isNotFoundError(error) && failureCount < MAX_TICKET_RETRIES,
   })
 }
 
@@ -150,7 +160,7 @@ export function useUpdateTicketStatus(ticketId: number) {
   })
 }
 
-export function useMessages(ticketId: number) {
+export function useMessages(ticketId: number, { enabled = true }: { enabled?: boolean } = {}) {
   return useQuery<TicketMessage[]>({
     queryKey: ['messages', ticketId],
     queryFn: async () => {
@@ -158,6 +168,7 @@ export function useMessages(ticketId: number) {
       return data
     },
     refetchInterval: 15_000,
+    enabled,
   })
 }
 

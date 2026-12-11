@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -61,9 +61,11 @@ export function useInboundNotifications() {
   const { data: me } = useMe()
   const navigate    = useNavigate()
 
-  // Keep navigate stable in async callbacks
-  const navigateRef = useRef(navigate)
-  useEffect(() => { navigateRef.current = navigate }, [navigate])
+  // Clicking an OS notification later must use the current navigate,
+  // without making the polling effect depend on it
+  const openTicket = useEffectEvent((ticketId: number) => {
+    navigate(`/tickets/${ticketId}`)
+  })
 
   const permissionRef  = useRef(false)
   // ticket_id → last_inbound_at: tracks new client messages
@@ -125,7 +127,7 @@ export function useInboundNotifications() {
       const n = new Notification(title, { body, icon: '/favicon.ico', tag })
       n.onclick = () => {
         window.focus()
-        navigateRef.current(`/tickets/${ticketId}`)
+        openTicket(ticketId)
         n.close()
       }
     }
@@ -173,5 +175,6 @@ export function useInboundNotifications() {
     // ── Update refs ───────────────────────────────────────────────────────────
     prevInboundRef.current = currentInbound
     data.items.forEach((t) => knownIdsRef.current!.add(t.id))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- openTicket is an Effect Event and must stay out of the deps; eslint-plugin-react-hooks 5 does not know useEffectEvent yet (v7 comes with the tooling upgrade)
   }, [data, me, t])
 }
