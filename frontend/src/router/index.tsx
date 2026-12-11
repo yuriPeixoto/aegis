@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from 'react-router-dom'
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom'
 import { AppShell } from '../components/layout/AppShell'
 import { LoginPage } from '../pages/LoginPage'
 import { InboxPage } from '../pages/InboxPage'
@@ -32,7 +32,7 @@ import { CannedResponsesTab } from '../pages/settings/CannedResponsesTab'
 import { EscalationTab } from '../pages/settings/EscalationTab'
 import { NotificationsTab } from '../pages/settings/NotificationsTab'
 
-export const router = createBrowserRouter([
+export const routes: RouteObject[] = [
   {
     path: '/login',
     element: <LoginPage />,
@@ -120,4 +120,6 @@ export const router = createBrowserRouter([
       },
     ],
   },
-])
+]
+
+export const router = createBrowserRouter(routes)
