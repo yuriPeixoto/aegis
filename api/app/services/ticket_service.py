@@ -5,6 +5,7 @@ from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import ColumnElement, case, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -17,6 +18,11 @@ from app.models.user import User  # noqa: F401 — loaded via selectinload
 from app.services.notification_service import NotificationService
 from app.services.sla_service import SlaService
 from app.services.ticket_search import TicketSearch
+
+# Internal tickets: AEGIS-<epoch second>, unique per source (uq_ticket_source_external)
+_UNIQUE_REF_CONSTRAINT = "uq_ticket_source_external"
+_INTERNAL_REF_WINDOW = 60
+_INTERNAL_REF_ATTEMPTS = 3
 
 _LOCAL_TZ = ZoneInfo("America/Cuiaba")
 # "relevance" orders a search by TicketSearch.rank; without a search it is "default"
@@ -480,6 +486,47 @@ class TicketService:
 
         return updated_tickets
 
+    async def _next_free_internal_number(self, source_id: int, now: datetime) -> int:
+        """The creation second, or the next one not taken yet by this source."""
+        first = int(now.timestamp())
+        candidates = [
+            f"{INTERNAL_EXTERNAL_ID_PREFIX}{first + offset}"
+            for offset in range(_INTERNAL_REF_WINDOW)
+        ]
+        taken = set(
+            (
+                await self._db.execute(
+                    select(Ticket.external_id).where(
+                        Ticket.source_id == source_id, Ticket.external_id.in_(candidates)
+                    )
+                )
+            ).scalars()
+        )
+        free = next((ref for ref in candidates if ref not in taken), None)
+        if free is None:
+            raise RuntimeError(
+                f"No free internal reference in the {_INTERNAL_REF_WINDOW} seconds after {first}"
+            )
+        return int(free.removeprefix(INTERNAL_EXTERNAL_ID_PREFIX))
+
+    async def _insert_with_internal_reference(
+        self, ticket: Ticket, source_id: int, now: datetime
+    ) -> None:
+        """Insert an internal ticket as AEGIS-<epoch second>, moving to the next free second
+        when two tickets are created in the same second (the reference is unique per source)."""
+        for attempt in range(1, _INTERNAL_REF_ATTEMPTS + 1):
+            number = await self._next_free_internal_number(source_id, now)
+            ticket.external_id = f"{INTERNAL_EXTERNAL_ID_PREFIX}{number}"
+            try:
+                async with self._db.begin_nested():
+                    self._db.add(ticket)
+                    await self._db.flush()
+                return
+            except IntegrityError as exc:
+                # A concurrent request took the same reference between the lookup and the insert
+                if _UNIQUE_REF_CONSTRAINT not in str(exc.orig) or attempt == _INTERNAL_REF_ATTEMPTS:
+                    raise
+
     async def create_internal_ticket(
         self,
         subject: str,
@@ -529,11 +576,9 @@ class TicketService:
                 await self._db.flush()
 
         now = datetime.now(UTC)
-        external_id = f"{INTERNAL_EXTERNAL_ID_PREFIX}{int(now.timestamp())}"
 
         ticket = Ticket(
             source_id=source.id,
-            external_id=external_id,
             type=type,
             priority=priority,
             status="open",
@@ -549,8 +594,7 @@ class TicketService:
             source_created_at=now,
             source_updated_at=now,
         )
-        self._db.add(ticket)
-        await self._db.flush()
+        await self._insert_with_internal_reference(ticket, source.id, now)
 
         # Create initial event
         event = TicketEvent(
