@@ -17,6 +17,24 @@ from typing import Any
 
 APP_CHANGELOG: list[dict[str, Any]] = [
     {
+        "version": "1.11.0",
+        "date": "2026-12-11",
+        "highlights": [
+            "Nova busca de chamados: encontra com ou sem acento, no singular ou plural, "
+            "com erro de digitação e também na descrição e nas mensagens; ordem por "
+            "relevância e o trecho onde o termo apareceu",
+            "A escalação avisa uma vez só por situação, em nota nova com o motivo e no "
+            "sino, em vez de repetir a mesma nota a cada rodada",
+            "Chamados parados: selo na lista, caixa própria e um resumo semanal no sino "
+            "às segundas",
+            "SLA com histórico de cada mudança e registro da primeira resposta",
+            "As atualizações enviadas aos sistemas de origem não se perdem mais: se o "
+            "sistema estiver fora, o Aegis tenta de novo até entregar",
+            "O fechamento automático passa a funcionar: avisa antes de fechar e deixa de "
+            "fora os chamados internos",
+        ],
+    },
+    {
         "version": "1.10.0",
         "date": "2026-12-04",
         "highlights": [
