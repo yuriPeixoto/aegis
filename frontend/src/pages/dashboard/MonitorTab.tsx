@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { MessageSquare, ListChecks } from 'lucide-react'
 import { useAgentMonitor, type AgentMonitorEntry, type AgentMonitorTicket } from '../../hooks/useDashboard'
 

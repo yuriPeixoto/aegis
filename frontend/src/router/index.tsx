@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom'
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 import { AppShell } from '../components/layout/AppShell'
 import { LoginPage } from '../pages/LoginPage'
 import { InboxPage } from '../pages/InboxPage'

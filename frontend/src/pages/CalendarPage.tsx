@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router'
 import { isAxiosError } from 'axios'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'

@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { createPortal } from 'react-dom'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { UserCheck, AlertTriangle, ArrowRight } from 'lucide-react'
 import { useAllNotifications, useMarkRead } from '../../hooks/useNotifications'
