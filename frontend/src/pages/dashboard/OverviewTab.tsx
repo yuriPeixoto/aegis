@@ -165,7 +165,7 @@ function UnassignedRow({ ticket, t }: UnassignedRowProps) {
       onClick={() => navigate(`/tickets/${ticket.id}`)}
     >
       <div className="shrink-0 mt-0.5">
-        <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold rounded uppercase tracking-wider bg-orange-500/20 text-orange-400 border border-orange-500/30">
+        <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold rounded-sm uppercase tracking-wider bg-orange-500/20 text-orange-400 border border-orange-500/30">
           {ticket.external_id}
         </span>
       </div>
@@ -175,7 +175,7 @@ function UnassignedRow({ ticket, t }: UnassignedRowProps) {
           <span className="text-xs text-slate-400">{ticket.source_name}</span>
           {ticket.priority && (
             <span
-              className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${PRIORITY_STYLES[ticket.priority] ?? 'bg-slate-700 text-slate-400 border-slate-600'}`}
+              className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-sm border ${PRIORITY_STYLES[ticket.priority] ?? 'bg-slate-700 text-slate-400 border-slate-600'}`}
             >
               {t(`priority.${ticket.priority.toUpperCase()}`)}
             </span>
@@ -187,7 +187,7 @@ function UnassignedRow({ ticket, t }: UnassignedRowProps) {
           defaultValue=""
           disabled={isPending}
           onChange={(e) => handleAssign(e.target.value)}
-          className="text-xs bg-slate-800 border border-slate-700 rounded px-2 py-1.5 text-slate-300 focus:outline-none focus:border-brand-accent disabled:opacity-50"
+          className="text-xs bg-slate-800 border border-slate-700 rounded-sm px-2 py-1.5 text-slate-300 focus:outline-hidden focus:border-brand-accent disabled:opacity-50"
         >
           <option value="" disabled>
             {t('dashboard.unassigned.assign')}
@@ -222,7 +222,7 @@ function OverdueRow({ ticket, t }: OverdueRowProps) {
     >
       <div className="shrink-0 mt-0.5">
         <span
-          className={`inline-flex items-center px-2 py-0.5 text-[10px] font-bold rounded uppercase tracking-wider ${isCritical ? 'bg-red-600 text-white' : 'bg-orange-500 text-white'}`}
+          className={`inline-flex items-center px-2 py-0.5 text-[10px] font-bold rounded-sm uppercase tracking-wider ${isCritical ? 'bg-red-600 text-white' : 'bg-orange-500 text-white'}`}
         >
           {ticket.external_id}
         </span>
@@ -233,7 +233,7 @@ function OverdueRow({ ticket, t }: OverdueRowProps) {
           <span className="text-xs text-slate-400">{ticket.source_name}</span>
           {ticket.priority && (
             <span
-              className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${PRIORITY_STYLES[ticket.priority] ?? 'bg-slate-700 text-slate-400 border-slate-600'}`}
+              className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-sm border ${PRIORITY_STYLES[ticket.priority] ?? 'bg-slate-700 text-slate-400 border-slate-600'}`}
             >
               {t(`priority.${ticket.priority.toUpperCase()}`)}
             </span>
@@ -335,9 +335,9 @@ export function OverviewTab() {
                 {stats.by_client.map((c) => (
                   <div key={c.source_id} className="flex items-center gap-2">
                     <span className="text-xs text-slate-400 w-28 shrink-0 truncate">{c.name}</span>
-                    <div className="flex-1 h-4 bg-slate-800 rounded overflow-hidden">
+                    <div className="flex-1 h-4 bg-slate-800 rounded-sm overflow-hidden">
                       <div
-                        className="h-full bg-brand-accent/60 rounded transition-all duration-500"
+                        className="h-full bg-brand-accent/60 rounded-sm transition-all duration-500"
                         style={{ width: `${Math.max(4, (c.open / maxClientOpen) * 100)}%` }}
                       />
                     </div>

@@ -49,7 +49,7 @@ export function FormSelect({ value, onChange, label, options, placeholder, class
           onClick={() => setOpen((o) => !o)}
           className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-sm font-medium text-left
             border transition-all duration-200 cursor-pointer whitespace-nowrap w-full
-            focus:outline-none focus:ring-2 focus:ring-brand-purple/40
+            focus:outline-hidden focus:ring-2 focus:ring-brand-purple/40
             ${open
               ? 'bg-brand-purple/10 border-brand-purple/50 text-slate-100'
               : 'bg-slate-800/50 border-brand-border text-slate-200 hover:border-slate-500'

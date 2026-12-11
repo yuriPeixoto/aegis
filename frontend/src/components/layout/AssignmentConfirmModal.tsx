@@ -36,7 +36,7 @@ export function AssignmentConfirmModal() {
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-brand-dark/80 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-brand-dark/80 backdrop-blur-xs">
       <div className="bg-brand-dark border border-brand-border rounded-xl w-full max-w-sm shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
         <div className="px-6 py-4 border-b border-brand-border flex items-center gap-2">
           {isCritical ? (

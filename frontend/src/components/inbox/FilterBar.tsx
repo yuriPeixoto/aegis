@@ -76,7 +76,7 @@ export function FilterBar({ filters, onChange, sort, onSortChange }: FilterBarPr
           onChange={(e) => onChange({ ...filters, search: e.target.value || undefined, offset: 0 })}
           placeholder={t('inbox.searchPlaceholder')}
           className="pl-7 pr-6 py-2 text-sm bg-brand-surface border border-brand-border rounded-lg text-slate-200
-            placeholder:text-slate-500 focus:outline-none focus:border-brand-accent/60 w-64 transition-colors"
+            placeholder:text-slate-500 focus:outline-hidden focus:border-brand-accent/60 w-64 transition-colors"
         />
         {filters.search && (
           <button

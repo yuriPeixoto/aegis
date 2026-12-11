@@ -153,13 +153,13 @@ export function PublicTrainingSignPage() {
                     type="checkbox"
                     checked={confirmed}
                     onChange={(e) => setConfirmed(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded border-brand-border bg-slate-800/50 text-brand-purple accent-brand-purple cursor-pointer"
+                    className="mt-0.5 w-4 h-4 rounded-sm border-brand-border bg-slate-800/50 text-brand-purple accent-brand-purple cursor-pointer"
                   />
                   <span className="text-sm text-slate-300">{t('training.public.confirmText')}</span>
                 </label>
 
                 {signError && (
-                  <p className="text-xs text-red-400 font-mono bg-red-500/10 border border-red-500/20 rounded px-3 py-2">
+                  <p className="text-xs text-red-400 font-mono bg-red-500/10 border border-red-500/20 rounded-sm px-3 py-2">
                     {t('training.public.submitError')}
                   </p>
                 )}

@@ -80,7 +80,7 @@ interface KpiCardProps {
 
 function KpiCard({ label, value, sub, icon, accent = 'text-violet-400' }: KpiCardProps) {
   return (
-    <div className="bg-white/[0.03] border border-brand-border rounded-xl p-4 flex flex-col gap-2">
+    <div className="bg-white/3 border border-brand-border rounded-xl p-4 flex flex-col gap-2">
       <div className="flex items-center justify-between">
         <span className="text-[11px] text-slate-500 uppercase tracking-wide">{label}</span>
         <span className={`${accent}`}>{icon}</span>
@@ -121,7 +121,7 @@ function TicketHistory({ userId }: { userId: number }) {
   }
 
   return (
-    <div className="bg-white/[0.03] border border-brand-border rounded-2xl overflow-hidden">
+    <div className="bg-white/3 border border-brand-border rounded-2xl overflow-hidden">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-brand-border">
         <div className="flex items-center gap-1 bg-white/5 rounded-lg p-0.5">
@@ -189,9 +189,9 @@ function TicketHistory({ userId }: { userId: number }) {
               <th className="px-5 py-3 font-medium text-slate-500 hidden lg:table-cell text-right">{t('agentProfile.date')}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/[0.04]">
+          <tbody className="divide-y divide-white/4">
             {tickets.map((ticket) => (
-              <tr key={ticket.id} className="hover:bg-white/[0.02] transition-colors">
+              <tr key={ticket.id} className="hover:bg-white/2 transition-colors">
                 <td className="px-5 py-3">
                   <Link
                     to={`/tickets/${ticket.id}`}
@@ -366,7 +366,7 @@ export function AgentProfilePage() {
     <div className="max-w-5xl mx-auto space-y-6 pb-8">
 
       {/* ── Header ── */}
-      <div className="bg-white/[0.03] border border-brand-border rounded-2xl p-6">
+      <div className="bg-white/3 border border-brand-border rounded-2xl p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
 
           {/* Agent info */}
@@ -398,7 +398,7 @@ export function AgentProfilePage() {
               <select
                 value={userId}
                 onChange={(e) => navigate(`/dashboard/agent/${e.target.value}`)}
-                className="bg-white/5 border border-brand-border rounded-lg px-3 py-1.5 text-sm text-slate-300 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                className="bg-white/5 border border-brand-border rounded-lg px-3 py-1.5 text-sm text-slate-300 focus:outline-hidden focus:ring-1 focus:ring-violet-500"
               >
                 {agents.map((u) => (
                   <option key={u.id} value={u.id}>{u.name}</option>
@@ -470,7 +470,7 @@ export function AgentProfilePage() {
       </div>
 
       {/* ── Volume trend ── */}
-      <div className="bg-white/[0.03] border border-brand-border rounded-2xl p-5">
+      <div className="bg-white/3 border border-brand-border rounded-2xl p-5">
         <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-4">
           {t('agentProfile.volumeTrend')}
         </h3>
@@ -504,7 +504,7 @@ export function AgentProfilePage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
         {/* By priority */}
-        <div className="bg-white/[0.03] border border-brand-border rounded-2xl p-5">
+        <div className="bg-white/3 border border-brand-border rounded-2xl p-5">
           <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-4">
             {t('agentProfile.byPriority')}
           </h3>
@@ -544,7 +544,7 @@ export function AgentProfilePage() {
         </div>
 
         {/* By type */}
-        <div className="bg-white/[0.03] border border-brand-border rounded-2xl p-5">
+        <div className="bg-white/3 border border-brand-border rounded-2xl p-5">
           <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-4">
             {t('agentProfile.byType')}
           </h3>

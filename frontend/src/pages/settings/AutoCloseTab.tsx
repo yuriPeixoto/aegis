@@ -47,12 +47,12 @@ export function AutoCloseTab() {
       </div>
 
       <div className="space-y-6">
-        <label className="flex items-center gap-3 p-4 bg-white/5 rounded-lg border border-white/10 cursor-pointer hover:bg-white/8 transition-colors">
+        <label className="flex items-center gap-3 p-4 bg-white/5 rounded-lg border border-white/10 cursor-pointer transition-colors">
           <input
             type="checkbox"
             checked={form.enabled}
             onChange={(e) => setForm({ ...form, enabled: e.target.checked })}
-            className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-brand-accent focus:ring-brand-accent focus:ring-offset-slate-900"
+            className="w-4 h-4 rounded-sm border-slate-700 bg-slate-800 text-brand-accent focus:ring-brand-accent focus:ring-offset-slate-900"
           />
           <div>
             <p className="text-sm font-medium text-slate-200">{t('settings.sla.autoClose.enabled')}</p>

@@ -27,11 +27,11 @@ function formatTime(iso: string, locale: string) {
  * Renders message body with @mentions highlighted in amber.
  */
 function MessageBody({ body, isInternal }: { body: string; isInternal: boolean }) {
-  if (!isInternal) return <span className="whitespace-pre-wrap break-words">{body}</span>
+  if (!isInternal) return <span className="whitespace-pre-wrap wrap-break-word">{body}</span>
 
   const parts = body.split(/(@\S+)/g)
   return (
-    <span className="whitespace-pre-wrap break-words">
+    <span className="whitespace-pre-wrap wrap-break-word">
       {parts.map((part, i) =>
         part.startsWith('@') ? (
           <span key={i} className="font-semibold text-amber-300">
@@ -249,7 +249,7 @@ export function ConversationPanel({ ticketId, locale }: ConversationPanelProps) 
                   : t('inbox.detail.replyPlaceholder')
               }
               rows={2}
-              className={`h-full w-full rounded-lg px-3 py-2 text-sm text-slate-200 placeholder:text-slate-600 resize-none focus:outline-none transition-colors ${
+              className={`h-full w-full rounded-lg px-3 py-2 text-sm text-slate-200 placeholder:text-slate-600 resize-none focus:outline-hidden transition-colors ${
                 isInternal
                   ? 'bg-amber-950/30 border border-amber-700/40 focus:border-amber-600'
                   : 'bg-slate-800 border border-slate-700 focus:border-brand-accent'

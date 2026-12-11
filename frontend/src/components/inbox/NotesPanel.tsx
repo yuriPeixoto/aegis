@@ -67,12 +67,12 @@ export function NotesPanel({ ticketId, locale }: NotesPanelProps) {
           onChange={(e) => setBody(e.target.value)}
           placeholder={t('inbox.detail.notePlaceholder')}
           rows={2}
-          className="flex-1 bg-white/5 border border-white/10 rounded px-2 py-1.5 text-xs text-slate-300 placeholder-slate-600 resize-none focus:outline-none focus:border-brand-purple"
+          className="flex-1 bg-white/5 border border-white/10 rounded-sm px-2 py-1.5 text-xs text-slate-300 placeholder-slate-600 resize-none focus:outline-hidden focus:border-brand-purple"
         />
         <button
           type="submit"
           disabled={createNote.isPending || !body.trim()}
-          className="px-2 py-1.5 bg-brand-purple/20 border border-brand-purple/30 text-brand-purple rounded hover:bg-brand-purple/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          className="px-2 py-1.5 bg-brand-purple/20 border border-brand-purple/30 text-brand-purple rounded-sm hover:bg-brand-purple/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
         >
           <Send className="w-4 h-4" />
         </button>

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { Zap, Github, Calendar, Tag, ExternalLink, Sparkles } from 'lucide-react'
+import { Zap, Calendar, Tag, ExternalLink, Sparkles } from 'lucide-react'
+import { GithubIcon } from '../components/common/GithubIcon'
 import { useAbout } from '../hooks/useAbout'
 
 export function AboutPage() {
@@ -103,7 +104,7 @@ export function AboutPage() {
               className="flex items-center justify-between group p-3 rounded-lg hover:bg-white/5 transition-colors"
             >
               <div className="flex items-center gap-3 text-slate-300 text-sm group-hover:text-slate-100 transition-colors">
-                <Github className="w-4 h-4" />
+                <GithubIcon className="w-4 h-4" />
                 {t('about.sourceCode')}
               </div>
               <ExternalLink className="w-3.5 h-3.5 text-slate-600 group-hover:text-slate-400 transition-colors" />

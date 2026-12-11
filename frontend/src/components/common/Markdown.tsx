@@ -68,7 +68,7 @@ export function Markdown({ children, className, mentionClassName }: MarkdownProp
       const isBlock = /language-/.test(codeClassName ?? '')
       if (!isBlock) {
         return (
-          <code className="bg-black/30 border border-white/10 rounded px-1 py-0.5 font-mono text-[0.85em]">
+          <code className="bg-black/30 border border-white/10 rounded-sm px-1 py-0.5 font-mono text-[0.85em]">
             {codeText}
           </code>
         )

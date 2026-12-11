@@ -37,7 +37,7 @@ export function MergeTicketModal({ sourceTicket, onClose, onMerged }: MergeTicke
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs">
       <div className="w-[520px] bg-brand-surface border border-brand-border rounded-xl shadow-2xl flex flex-col max-h-[80vh]">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-brand-border/50">
@@ -66,7 +66,7 @@ export function MergeTicketModal({ sourceTicket, onClose, onMerged }: MergeTicke
               value={search}
               onChange={(e) => { setSearch(e.target.value); setSelected(null) }}
               placeholder="Buscar ticket pelo ID ou assunto..."
-              className="w-full bg-slate-800 border border-slate-700 rounded-lg pl-9 pr-3 py-2 text-sm text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-brand-accent"
+              className="w-full bg-slate-800 border border-slate-700 rounded-lg pl-9 pr-3 py-2 text-sm text-slate-200 placeholder:text-slate-600 focus:outline-hidden focus:border-brand-accent"
             />
           </div>
 
@@ -81,7 +81,7 @@ export function MergeTicketModal({ sourceTicket, onClose, onMerged }: MergeTicke
                   className={`w-full text-left px-3 py-2.5 rounded-lg border transition-colors ${
                     selected?.id === ticket.id
                       ? 'bg-brand-purple/15 border-brand-purple/40'
-                      : 'bg-white/3 border-white/8 hover:bg-white/8'
+                      : ''
                   }`}
                 >
                   <div className="flex items-center gap-2">
@@ -120,7 +120,7 @@ export function MergeTicketModal({ sourceTicket, onClose, onMerged }: MergeTicke
                   type="checkbox"
                   checked={confirmed}
                   onChange={(e) => setConfirmed(e.target.checked)}
-                  className="rounded border-slate-600 bg-slate-800 text-brand-purple focus:ring-brand-purple"
+                  className="rounded-sm border-slate-600 bg-slate-800 text-brand-purple focus:ring-brand-purple"
                 />
                 <span className="text-xs text-slate-300">Entendo que esta ação não pode ser desfeita</span>
               </label>

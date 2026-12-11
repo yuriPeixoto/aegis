@@ -199,7 +199,7 @@ function EventModal({
     createMut.isPending || createRecurringMut.isPending || updateMut.isPending || deleteMut.isPending
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs">
       <div className="bg-brand-dark border border-brand-border rounded-xl shadow-2xl w-full max-w-md mx-4">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-brand-border">
@@ -282,7 +282,7 @@ function EventModal({
               {inheritedColor ? (
                 <div className="flex items-center gap-2 text-xs text-slate-400">
                   <span
-                    className="w-4 h-4 rounded border border-brand-border inline-block"
+                    className="w-4 h-4 rounded-sm border border-brand-border inline-block"
                     style={{ backgroundColor: inheritedColor }}
                   />
                   {t('calendar.modal.taskColorInherited')}
@@ -307,7 +307,7 @@ function EventModal({
                   type="checkbox"
                   checked={repeatEnabled}
                   onChange={(e) => setRepeatEnabled(e.target.checked)}
-                  className="rounded border-brand-border"
+                  className="rounded-sm border-brand-border"
                 />
                 {t('calendar.modal.repeat')}
               </label>
@@ -938,8 +938,8 @@ export function CalendarPage() {
                   key={dateStr}
                   dateStr={dateStr}
                   onClick={() => openDayView(dateStr)}
-                  className={`bg-brand-dark p-2 min-h-[100px] cursor-pointer group transition-colors hover:bg-white/[0.02] flex flex-col
-                    ${isSat || isSun ? 'bg-white/[0.015]' : ''}
+                  className={`bg-brand-dark p-2 min-h-[100px] cursor-pointer group transition-colors hover:bg-white/2 flex flex-col
+                    ${isSat || isSun ? 'bg-white/1.5' : ''}
                   `}
                 >
                   {/* Número do dia */}
@@ -954,7 +954,7 @@ export function CalendarPage() {
                     {/* Botão + só aparece no hover */}
                     <button
                       onClick={(e) => { e.stopPropagation(); openNewEvent(dateStr) }}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded text-slate-500 hover:text-slate-200"
+                      className="opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded-sm text-slate-500 hover:text-slate-200"
                     >
                       <Plus className="w-3 h-3" />
                     </button>

@@ -77,7 +77,7 @@ export function LoginPage() {
             </div>
 
             {isError && (
-              <p className="text-xs text-red-400 font-mono bg-red-500/10 border border-red-500/20 rounded px-3 py-2">
+              <p className="text-xs text-red-400 font-mono bg-red-500/10 border border-red-500/20 rounded-sm px-3 py-2">
                 {t('login.error')}
               </p>
             )}

@@ -28,7 +28,7 @@ export function SaveViewModal({ filters, onClose }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
       <div className="bg-brand-surface border border-brand-border rounded-xl shadow-2xl w-full max-w-sm overflow-hidden">
         <header className="px-5 py-4 border-b border-brand-border flex items-center justify-between">
           <h3 className="text-sm font-semibold text-white">{t('inbox.views.modalTitle')}</h3>
@@ -68,7 +68,7 @@ export function SaveViewModal({ filters, onClose }: Props) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={t('inbox.views.namePlaceholder')}
-              className="w-full bg-black/20 border border-brand-border rounded-md px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-brand-accent transition-colors"
+              className="w-full bg-black/20 border border-brand-border rounded-md px-3 py-2 text-sm text-slate-200 focus:outline-hidden focus:border-brand-accent transition-colors"
             />
           </div>
 
@@ -79,7 +79,7 @@ export function SaveViewModal({ filters, onClose }: Props) {
                 type="checkbox"
                 checked={isShared}
                 onChange={(e) => setIsShared(e.target.checked)}
-                className="w-4 h-4 rounded border-slate-700 bg-slate-800 text-brand-accent focus:ring-brand-accent"
+                className="w-4 h-4 rounded-sm border-slate-700 bg-slate-800 text-brand-accent focus:ring-brand-accent"
               />
               <span className="text-sm text-slate-300">{t('inbox.views.share')}</span>
             </label>

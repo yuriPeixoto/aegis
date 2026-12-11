@@ -31,7 +31,7 @@ export function TopBar({ breadcrumbs }: TopBarProps) {
   }, [open])
 
   return (
-    <header className="h-14 shrink-0 flex items-center justify-between px-6 border-b border-brand-border bg-brand-dark/80 backdrop-blur-sm sticky top-0 z-10">
+    <header className="h-14 shrink-0 flex items-center justify-between px-6 border-b border-brand-border bg-brand-dark/80 backdrop-blur-xs sticky top-0 z-10">
       {/* Breadcrumb */}
       <div className="flex items-center gap-1.5 min-w-0">
         {breadcrumbs.map((crumb, i) => (

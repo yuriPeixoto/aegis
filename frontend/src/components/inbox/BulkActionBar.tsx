@@ -31,7 +31,7 @@ export function BulkActionBar({ selectedIds, onClear, onSaveAsView }: BulkAction
       <div className="bg-brand-surface border border-brand-border shadow-2xl rounded-xl px-4 py-3 flex items-center gap-6 min-w-[500px]">
         {/* Count & Clear */}
         <div className="flex items-center gap-3 pr-6 border-r border-brand-border/50">
-          <div className="bg-brand-purple text-white text-xs font-bold px-2 py-1 rounded-md min-w-[1.5rem] text-center">
+          <div className="bg-brand-purple text-white text-xs font-bold px-2 py-1 rounded-md min-w-6 text-center">
             {selectedIds.length}
           </div>
           <span className="text-sm font-medium text-slate-200">
@@ -59,7 +59,7 @@ export function BulkActionBar({ selectedIds, onClear, onSaveAsView }: BulkAction
               <div className="relative group">
                 <button
                   id="bulk-assign-button"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-slate-300 hover:bg-white/5 hover:text-white transition-colors focus:ring-2 focus:ring-brand-purple focus:outline-none"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-slate-300 hover:bg-white/5 hover:text-white transition-colors focus:ring-2 focus:ring-brand-purple focus:outline-hidden"
                 >
                   <UserPlus className="w-4 h-4" />
                   {t('inbox.bulk.shortcutAssign')}
@@ -90,7 +90,7 @@ export function BulkActionBar({ selectedIds, onClear, onSaveAsView }: BulkAction
               <div className="relative group">
                 <button
                   id="bulk-status-button"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-slate-300 hover:bg-white/5 hover:text-white transition-colors focus:ring-2 focus:ring-brand-purple focus:outline-none"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-slate-300 hover:bg-white/5 hover:text-white transition-colors focus:ring-2 focus:ring-brand-purple focus:outline-hidden"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   {t('inbox.bulk.shortcutStatus')}
@@ -114,7 +114,7 @@ export function BulkActionBar({ selectedIds, onClear, onSaveAsView }: BulkAction
               <div className="relative group">
                 <button
                   id="bulk-priority-button"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-slate-300 hover:bg-white/5 hover:text-white transition-colors focus:ring-2 focus:ring-brand-purple focus:outline-none"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-slate-300 hover:bg-white/5 hover:text-white transition-colors focus:ring-2 focus:ring-brand-purple focus:outline-hidden"
                 >
                   <AlertTriangle className="w-4 h-4" />
                   {t('inbox.bulk.shortcutPriority')}
@@ -138,7 +138,7 @@ export function BulkActionBar({ selectedIds, onClear, onSaveAsView }: BulkAction
               {onSaveAsView && (
                 <button
                   onClick={onSaveAsView}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-slate-300 hover:bg-white/5 hover:text-white transition-colors focus:ring-2 focus:ring-brand-purple focus:outline-none"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm text-slate-300 hover:bg-white/5 hover:text-white transition-colors focus:ring-2 focus:ring-brand-purple focus:outline-hidden"
                   title={t('inbox.bulk.saveAsViewHint')}
                 >
                   <Bookmark className="w-4 h-4" />

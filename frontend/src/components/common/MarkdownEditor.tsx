@@ -77,7 +77,7 @@ export function MarkdownEditor({
             onKeyDown={onKeyDown}
             placeholder={placeholder}
             required={required}
-            className="flex-1 w-full bg-transparent px-3 py-2 text-sm text-slate-200 placeholder:text-slate-600 resize-none focus:outline-none"
+            className="flex-1 w-full bg-transparent px-3 py-2 text-sm text-slate-200 placeholder:text-slate-600 resize-none focus:outline-hidden"
           />
         ) : (
           <div className="flex-1 overflow-y-auto px-3 py-2">

@@ -20,7 +20,7 @@ function UserRow({ user, isSelf, onEdit }: UserRowProps) {
       <td className="py-2.5 text-slate-200">
         {user.name}
         {isSelf && (
-          <span className="ml-2 text-[10px] text-brand-accent border border-brand-accent/30 rounded px-1 py-0.5">
+          <span className="ml-2 text-[10px] text-brand-accent border border-brand-accent/30 rounded-sm px-1 py-0.5">
             {t('settings.users.you')}
           </span>
         )}

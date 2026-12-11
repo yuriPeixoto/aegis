@@ -67,10 +67,10 @@ export function ChecklistPanel({
               onChange={(e) =>
                 updateItem.mutate({ itemId: item.id, is_done: e.target.checked })
               }
-              className="mt-0.5 w-3.5 h-3.5 rounded border-white/20 bg-brand-surface text-emerald-500 focus:ring-0 focus:ring-offset-0 cursor-pointer shrink-0"
+              className="mt-0.5 w-3.5 h-3.5 rounded-sm border-white/20 bg-brand-surface text-emerald-500 focus:ring-0 focus:ring-offset-0 cursor-pointer shrink-0"
             />
             <span
-              className={`flex-1 text-sm leading-snug break-words ${
+              className={`flex-1 text-sm leading-snug wrap-break-word ${
                 item.is_done ? 'text-slate-500 line-through' : 'text-slate-300'
               }`}
             >
@@ -98,12 +98,12 @@ export function ChecklistPanel({
           value={newText}
           onChange={(e) => setNewText(e.target.value)}
           placeholder={t('inbox.detail.checklist.addPlaceholder')}
-          className="flex-1 bg-brand-surface border border-white/15 rounded px-2 py-1 text-xs text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-brand-purple"
+          className="flex-1 bg-brand-surface border border-white/15 rounded-sm px-2 py-1 text-xs text-slate-200 placeholder:text-slate-600 focus:outline-hidden focus:border-brand-purple"
         />
         <button
           type="submit"
           disabled={createItem.isPending || !newText.trim()}
-          className="p-1.5 rounded bg-white/5 border border-white/10 text-slate-400 hover:text-slate-200 hover:bg-white/10 transition-colors disabled:opacity-40 shrink-0"
+          className="p-1.5 rounded-sm bg-white/5 border border-white/10 text-slate-400 hover:text-slate-200 hover:bg-white/10 transition-colors disabled:opacity-40 shrink-0"
           title={t('inbox.detail.checklist.add')}
         >
           <Plus className="w-3.5 h-3.5" />

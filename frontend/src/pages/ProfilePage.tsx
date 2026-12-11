@@ -106,7 +106,7 @@ export function ProfilePage() {
   return (
     <div className="max-w-xl mx-auto space-y-6">
       {/* Avatar + Profile Info */}
-      <div className="bg-white/[0.03] border border-brand-border rounded-2xl p-6">
+      <div className="bg-white/3 border border-brand-border rounded-2xl p-6">
         <h2 className="text-sm font-semibold text-slate-200 mb-6">{t('profile.title')}</h2>
 
         {/* Avatar picker */}
@@ -151,7 +151,7 @@ export function ProfilePage() {
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full bg-white/5 border border-brand-border rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-1 focus:ring-violet-500"
+              className="w-full bg-white/5 border border-brand-border rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-hidden focus:ring-1 focus:ring-violet-500"
               required
             />
           </div>
@@ -161,7 +161,7 @@ export function ProfilePage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-white/5 border border-brand-border rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-1 focus:ring-violet-500"
+              className="w-full bg-white/5 border border-brand-border rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-hidden focus:ring-1 focus:ring-violet-500"
               required
             />
           </div>
@@ -183,7 +183,7 @@ export function ProfilePage() {
 
       {/* Agenda */}
       {(onCallEvents.length > 0 || trainingEvents.length > 0) && (
-        <div className="bg-white/[0.03] border border-brand-border rounded-2xl p-6">
+        <div className="bg-white/3 border border-brand-border rounded-2xl p-6">
           <h2 className="text-sm font-semibold text-slate-200 mb-4">{t('agentProfile.upcomingAgenda')}</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {onCallEvents.length > 0 && (
@@ -227,7 +227,7 @@ export function ProfilePage() {
       )}
 
       {/* Change Password */}
-      <div className="bg-white/[0.03] border border-brand-border rounded-2xl p-6">
+      <div className="bg-white/3 border border-brand-border rounded-2xl p-6">
         <h2 className="text-sm font-semibold text-slate-200 mb-6">{t('profile.changePasswordTitle')}</h2>
 
         <form onSubmit={handlePasswordSave} className="space-y-4">
@@ -237,7 +237,7 @@ export function ProfilePage() {
               type="password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="w-full bg-white/5 border border-brand-border rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-1 focus:ring-violet-500"
+              className="w-full bg-white/5 border border-brand-border rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-hidden focus:ring-1 focus:ring-violet-500"
               autoComplete="new-password"
               required
             />
@@ -248,7 +248,7 @@ export function ProfilePage() {
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full bg-white/5 border border-brand-border rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-1 focus:ring-violet-500"
+              className="w-full bg-white/5 border border-brand-border rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-hidden focus:ring-1 focus:ring-violet-500"
               autoComplete="new-password"
               required
             />

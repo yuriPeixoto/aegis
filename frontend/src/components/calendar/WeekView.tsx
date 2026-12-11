@@ -83,11 +83,11 @@ function WeekDayColumn({
         <div key={h} className="border-b border-brand-border/60" style={{ height: ROW_HEIGHT }}>
           <button
             onClick={() => onSlotClick(`${String(h).padStart(2, '0')}:00`)}
-            className="w-full h-1/2 hover:bg-white/[0.03] transition-colors block"
+            className="w-full h-1/2 hover:bg-white/3 transition-colors block"
           />
           <button
             onClick={() => onSlotClick(`${String(h).padStart(2, '0')}:30`)}
-            className="w-full h-1/2 hover:bg-white/[0.03] transition-colors block border-t border-dashed border-brand-border/30"
+            className="w-full h-1/2 hover:bg-white/3 transition-colors block border-t border-dashed border-brand-border/30"
           />
         </div>
       ))}
@@ -153,7 +153,7 @@ export function WeekView({
 
       {/* Eventos sem horário — uma faixa por dia, alinhada nas colunas */}
       {events.some((ev) => !ev.start_time) && (
-        <div className="flex border-b border-brand-border bg-white/[0.02]">
+        <div className="flex border-b border-brand-border bg-white/2">
           <div className="w-16 flex-none" />
           {weekDates.map((date) => (
             <div key={date} className="flex-1 flex flex-col gap-0.5 p-1 border-r border-brand-border/60 last:border-r-0 min-w-0">

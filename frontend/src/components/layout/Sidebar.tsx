@@ -162,7 +162,7 @@ export function Sidebar() {
           >
             <MessageSquarePlus className="w-4 h-4 text-brand-purple group-hover:text-brand-neon transition-colors" />
             <span className="flex-1 text-left">{t('nav.reportIssue')}</span>
-            <kbd className="hidden group-hover:block px-1.5 py-0.5 text-[10px] font-mono font-bold bg-slate-800 text-slate-500 rounded border border-slate-700 shadow-sm">
+            <kbd className="hidden group-hover:block px-1.5 py-0.5 text-[10px] font-mono font-bold bg-slate-800 text-slate-500 rounded-sm border border-slate-700 shadow-xs">
               C
             </kbd>
           </button>
