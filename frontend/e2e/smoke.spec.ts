@@ -38,6 +38,38 @@ test('login, inbox and ticket detail', async ({ page }) => {
   expect(api.unhandled).toEqual([])
 })
 
+test('back and forward of the browser move between the inbox and the tickets', async ({ page }) => {
+  const errors = collectPageErrors(page)
+  const api = await mockApi(page)
+  await page.addInitScript((key) => localStorage.setItem(key, 'smoke-token'), TOKEN_STORAGE_KEY)
+  const inboxRow = page.getByRole('button', { name: /Driver app login/ })
+
+  await page.goto('/')
+  await page.getByRole('button', { name: /Report export fails/ }).click()
+  await expect(page).toHaveURL(/\/tickets\/42$/)
+  await expect(page.getByText('The export button does nothing.')).toBeVisible()
+
+  await page.goBack()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(inboxRow).toBeVisible()
+
+  await page.goForward()
+  await expect(page).toHaveURL(/\/tickets\/42$/)
+  await expect(page.getByText('The export button does nothing.')).toBeVisible()
+
+  await page.goBack()
+  await inboxRow.click()
+  await expect(page).toHaveURL(/\/tickets\/43$/)
+  await page.goBack()
+  await expect(inboxRow).toBeVisible()
+  await page.goForward()
+  await expect(page).toHaveURL(/\/tickets\/43$/)
+  await expect(page.getByText('SUP-2026-0043')).toBeVisible()
+
+  expect(errors).toEqual([])
+  expect(api.unhandled).toEqual([])
+})
+
 test('a tab left open on a ticket with an expired session goes to login and back to the ticket', async ({ page }) => {
   const errors = collectPageErrors(page)
   const api = await mockApi(page, { sessionExpired: true })
