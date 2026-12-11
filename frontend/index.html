@@ -5,6 +5,29 @@
     <link rel="icon" type="image/svg+xml" href="/aegis.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Aegis</title>
+    <script>
+      // A tab kept open across a deploy (or restored from the browser cache)
+      // may hold an index.html whose /assets/ files no longer exist: the app
+      // never starts and the page stays blank. Reload once to fetch the
+      // current index.html; the guard stops a reload loop.
+      (function () {
+        var GUARD_KEY = 'aegis_asset_reload_at'
+        var GUARD_MS = 60000
+        window.addEventListener(
+          'error',
+          function (event) {
+            var el = event.target
+            var url = el && (el.src || el.href)
+            if (!url || String(url).indexOf('/assets/') === -1) return
+            var last = Number(sessionStorage.getItem(GUARD_KEY) || 0)
+            if (Date.now() - last < GUARD_MS) return
+            sessionStorage.setItem(GUARD_KEY, String(Date.now()))
+            window.location.reload()
+          },
+          true,
+        )
+      })()
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

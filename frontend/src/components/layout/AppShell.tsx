@@ -6,6 +6,7 @@ import { WhatsNewModal } from './WhatsNewModal'
 import { AssignmentConfirmModal } from './AssignmentConfirmModal'
 import { useMe } from '../../hooks/useAuth'
 import { useInboundNotifications } from '../../hooks/useInboundNotifications'
+import { loginPathFor } from '../../lib/session'
 import type { TFunction } from 'i18next'
 
 const SINGLE_TITLES: Record<string, string> = {
@@ -60,7 +61,7 @@ function getBreadcrumbs(pathname: string, t: TFunction): string[] {
 export function AppShell() {
   const { t, i18n } = useTranslation()
   const { data: user, isLoading, isError } = useMe()
-  const { pathname } = useLocation()
+  const { pathname, search, hash } = useLocation()
 
   useInboundNotifications()
 
@@ -77,7 +78,7 @@ export function AppShell() {
   }
 
   if (isError || !user) {
-    return <Navigate to="/login" replace />
+    return <Navigate to={loginPathFor(`${pathname}${search}${hash}`)} replace />
   }
 
   return (
