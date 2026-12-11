@@ -17,20 +17,26 @@ Baselines depend on the machine's fonts, so they are not in git and not in CI.
 
 ## Use
 
-Run in PowerShell, from `frontend/`.
+Run in PowerShell, from `frontend/`. Call Playwright with `npx`: PowerShell
+drops the `--` of `npm run test:visual -- …`, and the flags after it would go
+to npm instead.
 
 ```powershell
 # 1. On the code before the change: baselines
 npm run build
-npm run test:visual -- screens --update-snapshots
-$env:GEOMETRY_OUT = 'e2e-visual/__geometry__/before'; npm run test:visual -- geometry
+npx playwright test -c playwright.visual.config.ts screens --update-snapshots
+$env:GEOMETRY_OUT = 'e2e-visual/__geometry__/before'
+npx playwright test -c playwright.visual.config.ts geometry
 
 # 2. On the code after the change: compare
 npm run build
-npm run test:visual -- screens
-$env:GEOMETRY_OUT = 'e2e-visual/__geometry__/after'; npm run test:visual -- geometry
+npx playwright test -c playwright.visual.config.ts screens
+$env:GEOMETRY_OUT = 'e2e-visual/__geometry__/after'
+npx playwright test -c playwright.visual.config.ts geometry
 node e2e-visual/geodiff.ts e2e-visual/__geometry__/before e2e-visual/__geometry__/after
 ```
+
+`npm run test:visual` alone runs both, against the baselines already there.
 
 A failed screenshot leaves the expected, actual and diff images in
 `test-results/`. `COLOR_TOLERANCE` (default 3, out of 255 per channel) sets how
