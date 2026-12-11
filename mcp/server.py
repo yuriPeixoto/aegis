@@ -11,9 +11,10 @@ from typing import Any
 from urllib.parse import unquote
 
 import httpx
-from mcp.server import Server
-from mcp.server.stdio import stdio_server
+import jsonschema
 from mcp import types
+from mcp.server import Server, ServerRequestContext
+from mcp.server.stdio import stdio_server
 
 BASE_URL = os.environ.get("AEGIS_BASE_URL", "http://localhost:8000").rstrip("/")
 API_KEY: str | None = os.environ.get("AEGIS_API_KEY")  # preferido: chave pessoal, não expira
@@ -263,11 +264,7 @@ def _resolve_checklist_item(items: list[dict], item_id: int | None, item_text: s
 # MCP Server
 # ---------------------------------------------------------------------------
 
-server = Server("aegis")
-
-
-@server.list_tools()
-async def _list_tools() -> list[types.Tool]:
+def _tools() -> list[types.Tool]:
     return [
         types.Tool(
             name="list_tickets",
@@ -279,7 +276,7 @@ async def _list_tools() -> list[types.Tool]:
                 "colegas por padrão. Use assigned_to_user_id quando precisar olhar o ticket de um "
                 "colega pra dar uma mão. Combine limit+offset pra paginar além do primeiro lote."
             ),
-            inputSchema={
+            input_schema={
                 "type": "object",
                 "properties": {
                     "status": {
@@ -359,7 +356,7 @@ async def _list_tools() -> list[types.Tool]:
                 "Retorna os detalhes completos de um ticket, incluindo as últimas mensagens "
                 "da conversa e notas internas."
             ),
-            inputSchema={
+            input_schema={
                 "type": "object",
                 "properties": {
                     "ticket_id": {
@@ -379,7 +376,7 @@ async def _list_tools() -> list[types.Tool]:
         types.Tool(
             name="add_note",
             description="Adiciona uma nota interna a um ticket (visível apenas para a equipe).",
-            inputSchema={
+            input_schema={
                 "type": "object",
                 "properties": {
                     "ticket_id": {"type": "integer", "description": "ID do ticket"},
@@ -395,7 +392,7 @@ async def _list_tools() -> list[types.Tool]:
                 "Lista os anexos de um ticket (id, nome, tipo, tamanho), marcando os "
                 "internos (visíveis só para a equipe) com [interno]."
             ),
-            inputSchema={
+            input_schema={
                 "type": "object",
                 "properties": {
                     "ticket_id": {"type": "integer", "description": "ID do ticket"},
@@ -411,7 +408,7 @@ async def _list_tools() -> list[types.Tool]:
                 "é possível abrir com Read (imagens, PDFs e texto são legíveis). Use "
                 "list_attachments para descobrir o attachment_id."
             ),
-            inputSchema={
+            input_schema={
                 "type": "object",
                 "properties": {
                     "attachment_id": {"type": "integer", "description": "ID do anexo"},
@@ -434,7 +431,7 @@ async def _list_tools() -> list[types.Tool]:
                 "só para a equipe); passe is_internal=false só se o anexo não for sensível. "
                 "Tipos aceitos: imagens, PDF, txt/csv, Word/Excel, vídeo e HTML, até 10 MB."
             ),
-            inputSchema={
+            input_schema={
                 "type": "object",
                 "properties": {
                     "ticket_id": {"type": "integer", "description": "ID do ticket"},
@@ -455,7 +452,7 @@ async def _list_tools() -> list[types.Tool]:
         types.Tool(
             name="update_status",
             description="Altera o status de um ticket.",
-            inputSchema={
+            input_schema={
                 "type": "object",
                 "properties": {
                     "ticket_id": {"type": "integer", "description": "ID do ticket"},
@@ -472,7 +469,7 @@ async def _list_tools() -> list[types.Tool]:
         types.Tool(
             name="create_ticket",
             description="Cria um ticket interno no Aegis (equivalente a 'Reportar Problema').",
-            inputSchema={
+            input_schema={
                 "type": "object",
                 "properties": {
                     "subject": {"type": "string", "description": "Resumo do problema"},
@@ -523,7 +520,7 @@ async def _list_tools() -> list[types.Tool]:
                 "Lista os itens da checklist de progresso de um ticket, com o id de cada "
                 "item e o progresso (concluídos/total)."
             ),
-            inputSchema={
+            input_schema={
                 "type": "object",
                 "properties": {
                     "ticket_id": {"type": "integer", "description": "ID do ticket"},
@@ -538,7 +535,7 @@ async def _list_tools() -> list[types.Tool]:
                 "Adiciona um ou mais itens à checklist de um ticket, na ordem informada. "
                 "Os itens são acrescentados ao final da lista existente."
             ),
-            inputSchema={
+            input_schema={
                 "type": "object",
                 "properties": {
                     "ticket_id": {"type": "integer", "description": "ID do ticket"},
@@ -560,7 +557,7 @@ async def _list_tools() -> list[types.Tool]:
                 "Identifique o item por item_id (preciso) ou por item_text (casa texto exato e, "
                 "se não achar, substring). Informe ao menos um de text/is_done."
             ),
-            inputSchema={
+            input_schema={
                 "type": "object",
                 "properties": {
                     "ticket_id": {"type": "integer", "description": "ID do ticket"},
@@ -591,7 +588,7 @@ async def _list_tools() -> list[types.Tool]:
                 "Remove um item da checklist de um ticket. Identifique por item_id ou "
                 "item_text (mesma regra de casamento do update_checklist_item)."
             ),
-            inputSchema={
+            input_schema={
                 "type": "object",
                 "properties": {
                     "ticket_id": {"type": "integer", "description": "ID do ticket"},
@@ -608,7 +605,7 @@ async def _list_tools() -> list[types.Tool]:
         types.Tool(
             name="list_tags",
             description="Lista as tags cadastradas no Aegis (nome, cor, descrição).",
-            inputSchema={"type": "object", "properties": {}, "additionalProperties": False},
+            input_schema={"type": "object", "properties": {}, "additionalProperties": False},
         ),
         types.Tool(
             name="set_tag_color",
@@ -616,7 +613,7 @@ async def _list_tools() -> list[types.Tool]:
                 "Cria ou atualiza a cor de uma tag (ex: um novo projeto). "
                 "Requer conta admin no Aegis."
             ),
-            inputSchema={
+            input_schema={
                 "type": "object",
                 "properties": {
                     "name": {"type": "string", "description": "Nome exato da tag"},
@@ -638,7 +635,7 @@ async def _list_tools() -> list[types.Tool]:
                 "inteiro — tags que não estiverem na lista são removidas do ticket. "
                 "Passe uma lista vazia para remover todas."
             ),
-            inputSchema={
+            input_schema={
                 "type": "object",
                 "properties": {
                     "ticket_id": {"type": "integer", "description": "ID do ticket"},
@@ -658,16 +655,43 @@ async def _list_tools() -> list[types.Tool]:
     ]
 
 
-@server.call_tool()
-async def _call_tool(name: str, arguments: dict) -> list[types.TextContent]:
+TOOLS: list[types.Tool] = _tools()
+_INPUT_SCHEMAS: dict[str, dict[str, Any]] = {tool.name: tool.input_schema for tool in TOOLS}
+
+
+def _text_result(text: str, *, is_error: bool = False) -> types.CallToolResult:
+    return types.CallToolResult(content=[types.TextContent(type="text", text=text)], is_error=is_error)
+
+
+async def _list_tools(
+    ctx: ServerRequestContext, params: types.PaginatedRequestParams | None
+) -> types.ListToolsResult:
+    return types.ListToolsResult(tools=TOOLS)
+
+
+async def _call_tool(
+    ctx: ServerRequestContext, params: types.CallToolRequestParams
+) -> types.CallToolResult:
+    arguments = params.arguments or {}
+    schema = _INPUT_SCHEMAS.get(params.name)
+    if schema is not None:
+        # SDK 1.x validated the arguments against the tool's inputSchema; 2.x leaves it to the server.
+        try:
+            jsonschema.validate(instance=arguments, schema=schema)
+        except jsonschema.ValidationError as exc:
+            return _text_result(f"Input validation error: {exc.message}", is_error=True)
+
     try:
-        result = await _dispatch(name, arguments)
+        result = await _dispatch(params.name, arguments)
     except httpx.HTTPStatusError as exc:
         result = f"Erro HTTP {exc.response.status_code}: {exc.response.text[:300]}"
     except Exception as exc:
         result = f"Erro: {exc}"
 
-    return [types.TextContent(type="text", text=result)]
+    return _text_result(result)
+
+
+server = Server("aegis", on_list_tools=_list_tools, on_call_tool=_call_tool)
 
 
 async def _dispatch(name: str, args: dict) -> str:
